@@ -13,29 +13,11 @@ function position_add(p1: position, p2: position) : position {
     return { x: p1.x + p2.x, y: p1.y + p2.y };
 }
 
-// function make_actor(p: position): actor {
-//     let actor: actor = {
-//         location: p,
-//         actions: {},
-//         update: function(actor: actor): actor {
-//             // To be defined later
-//             return actor;
-//         },
-//         send: function(message: message) {
-//             // To be defined later
-//         }
-//     };
-
-//     let move = (a: actor, movement: position): actor => make_actor(position_add(a.location, movement));
-
-//     actor.actions.move = move;
-    
-//     return actor;
-// }
-
 function make_actor(p: position): actor {
     let a : actor = {
           location: p,
+          actions: {},
+          update: (oldActor: actor) : actor => oldActor,
           send: (m: message) => {
             const oldUpdate = a.update;
             const k = m.key
@@ -44,11 +26,12 @@ function make_actor(p: position): actor {
                 return action(oldUpdate(oldActor),m.params);
             }
           },
-          actions: {},
-          update: (oldActor: actor) : actor => oldActor  
     };
+
     let move = (a:actor, dx: position): actor => make_actor(position_add(a.location, dx));
+
     a.actions.move = move;
+
     return a;
 }
 
