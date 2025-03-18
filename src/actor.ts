@@ -18,7 +18,7 @@ function paramToPosition(param:any[]):position{
 }
 
 function make_actor(p: position, oldVersion : null | actor ): actor {
-    let a: actor = {
+    const a: actor = {
         location: p,
         actions: {},
         update: (oldActor: actor): actor => oldActor,
@@ -26,14 +26,14 @@ function make_actor(p: position, oldVersion : null | actor ): actor {
             const oldUpdate = a.update;
             const k = m.key;
             const action = a.actions[k];
-            console.log("got action : "+k);
+            // console.log("got action : "+k);
             if (k === "tick"){
                 return a.update(a);
             }
             else{
                 a.update = (oldActor: actor): actor => {
                     return action(oldUpdate(oldActor), paramToPosition(m.params));
-                }
+                };
                 return undefined;
             }
                 
@@ -52,30 +52,9 @@ function make_actor(p: position, oldVersion : null | actor ): actor {
     return a;
 }
 
-let action : message = {key : "move",params:[1,1]};
-let action1 : message = {key : "move",params:[1,1]};
-let action2 : message = {key : "move",params:[1,1]};
-let action3 : message = {key : "move",params:[1,1]};
-let action4 : message = {key : "tick",params:[]};
-
-let actor1 = make_actor({ x: 0, y: 0 },null);
-console.log(actor1.location);
-actor1.send(action);
-actor1.send(action1);
-actor1.send(action2);
-actor1.send(action3);
-
-let x = actor1.send(action4);
-actor1 = (x)?x:actor1;
-
-console.log(actor1.location); 
-console.log(actor1.update(actor1)===actor1); 
-
-x = actor1.send(action4);
-actor1 = (x)?x:actor1;
-console.log(actor1.location); 
-console.log(actor1.update(actor1)===actor1); 
-
-
-
-
+export {
+    make_actor,
+    position,
+    message,
+    actor,
+};
