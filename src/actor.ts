@@ -58,12 +58,6 @@ console.log(actor1.location); // { x: 0, y: 0 }
 let actor2 = actor1.actions["move"](actor1, {x: 1, y: 0});
 console.log(actor2.location); // { x: 1, y: 0 }
 
-export {
-    position,
-    message,
-    actor,
-}
-
 
 
 
