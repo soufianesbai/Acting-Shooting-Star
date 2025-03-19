@@ -28,7 +28,7 @@ function make_actor(p: position, oldVersion: null | actor): actor {
             const action = a.actions[k];
             // console.log("got action : "+k);
             if (k === "tick") {
-                let updated : actor = a.update(a);
+                const updated : actor = a.update(a);
                 updated.oldVersion = a;
                 return updated;
             }

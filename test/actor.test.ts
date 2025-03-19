@@ -45,13 +45,13 @@ describe('Actor Tests', () => {
   test('Multiple ticks without moves', () => {
     const tickAction: A.message = { key: "tick", params: [] };
     
-    let newActor1 = actor.send(tickAction);
+    const newActor1 = actor.send(tickAction);
     expect(newActor1?.oldVersion).toBe(actor);
     
-    let newActor2 = newActor1?.send(tickAction);
+    const newActor2 = newActor1?.send(tickAction);
     expect(newActor2?.oldVersion).toBe(newActor1);
 
-    let newActor3 = newActor2?.send(tickAction);
+    const newActor3 = newActor2?.send(tickAction);
     expect(newActor3?.oldVersion).toBe(newActor2);
 
   });
