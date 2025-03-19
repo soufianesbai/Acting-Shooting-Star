@@ -6,18 +6,18 @@ type actor = {
     location: position;
     actions: { [key: string]: (a: actor, ...rest: any) => actor };
     update: (actor: actor) => actor;
-    send: (message: message) => actor|void;
-    oldVersion : null | actor ;
+    send: (message: message) => actor | void;
+    oldVersion: null | actor;
 };
 
 function position_add(p1: position, p2: position): position {
     return { x: p1.x + p2.x, y: p1.y + p2.y };
 }
-function paramToPosition(param:any[]):position{
-    return { x: param[0], y: param[1]};
+function paramToPosition(param: any[]): position {
+    return { x: param[0], y: param[1] };
 }
 
-function make_actor(p: position, oldVersion : null | actor ): actor {
+function make_actor(p: position, oldVersion: null | actor): actor {
     const a: actor = {
         location: p,
         actions: {},
@@ -27,16 +27,16 @@ function make_actor(p: position, oldVersion : null | actor ): actor {
             const k = m.key;
             const action = a.actions[k];
             // console.log("got action : "+k);
-            if (k === "tick"){
+            if (k === "tick") {
                 return a.update(a);
             }
-            else{
+            else {
                 a.update = (oldActor: actor): actor => {
                     return action(oldUpdate(oldActor), paramToPosition(m.params));
                 };
                 return undefined;
             }
-                
+
         },
         oldVersion: oldVersion
     };
