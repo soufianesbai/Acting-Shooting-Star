@@ -2,9 +2,11 @@ import * as A from '#src/actor.js';
 
 describe('Actor Tests', () => {
   let actor: A.actor;
+  let anotherActor: A.actor;
 
   beforeEach(() => {
     actor = A.make_actor({ x: 0, y: 0 }, null);
+    anotherActor = A.make_actor({ x: 0, y: 0 }, null);
   });
 
   test('Initial actor position', () => {
@@ -43,15 +45,15 @@ describe('Actor Tests', () => {
   test('Multiple ticks without moves', () => {
     const tickAction: A.message = { key: "tick", params: [] };
     
-    let newActor = actor.send(tickAction);
-    expect(newActor).toBe(actor);
+    let newActor1 = actor.send(tickAction);
+    expect(newActor1?.oldVersion).toBe(actor);
     
-    newActor = newActor?.send(tickAction);
-    expect(newActor).toBe(actor);
+    let newActor2 = newActor1?.send(tickAction);
+    expect(newActor2?.oldVersion).toBe(newActor1);
 
-    newActor = newActor?.send(tickAction);
-    expect(newActor).toBe(actor);
-    
+    let newActor3 = newActor2?.send(tickAction);
+    expect(newActor3?.oldVersion).toBe(newActor2);
+
   });
 
   test('Alternating moves and ticks', () => {
@@ -60,6 +62,9 @@ describe('Actor Tests', () => {
     
     actor.send(moveAction);
     let newActor = actor.send(tickAction);
+    console.log(newActor);
+    console.log(newActor?.oldVersion);
+    expect(newActor?.oldVersion?.location).toEqual({ x: 0, y: 0 });
     newActor?.send(moveAction);
     newActor = newActor?.send(tickAction);
     expect(newActor?.location).toEqual({ x: 2, y: 2 });
