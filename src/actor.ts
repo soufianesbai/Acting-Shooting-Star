@@ -17,11 +17,14 @@ function paramToPosition(param: any[]): position {
     return { x: param[0], y: param[1] };
 }
 
-function make_actor(p: position, oldVersion: null | actor): actor {
+function make_actor(p: position, old: null | actor): actor {
     const a: actor = {
         location: p,
         actions: {},
-        update: (oldActor: actor): actor => oldActor,
+        update: (oldActor: actor): actor => {
+            const updated = { ...oldActor };  // Create a shallow copy of oldActor
+            return (oldActor.oldVersion===null)? updated : oldActor; 
+        },
         send: (m: message) => {
             const oldUpdate = a.update;
             const k = m.key;
@@ -29,8 +32,10 @@ function make_actor(p: position, oldVersion: null | actor): actor {
             // console.log("got action : "+k);
             if (k === "tick") {
                 const updated : actor = a.update(a);
-                updated.oldVersion = a;
-                return updated;
+                if(updated!==null){
+                    return make_actor(updated.location, make_actor(a.location,a.oldVersion));
+                }  
+                return undefined;
             }
             else{
                 a.update = (oldActor: actor): actor => {
@@ -39,7 +44,7 @@ function make_actor(p: position, oldVersion: null | actor): actor {
                 return undefined;
             }
         },
-        oldVersion: oldVersion
+        oldVersion: old??null
     };
     // move prend oldversion pour le parametre "oldVersion" car vu qu'on a pas recu un nouveau tick il faut garder la version du tick dernier 
     const move = (a: actor, dx: position): actor => make_actor(position_add(a.location, dx), a.oldVersion);

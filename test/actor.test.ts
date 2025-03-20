@@ -5,13 +5,13 @@ describe('Actor Tests', () => {
   let anotherActor: A.actor;
 
   beforeEach(() => {
-    actor = A.make_actor({ x: 0, y: 0 }, null);
+    actor = A.make_actor({ x: 0, y: 0 },null);
     anotherActor = A.make_actor({ x: 0, y: 0 }, null);
   });
 
   test('Initial actor position', () => {
     expect(actor.location).toEqual({ x: 0, y: 0 });
-    expect(actor.update(actor)).toBe(actor);
+    expect(actor.update(actor)).toStrictEqual(actor);
   });
 
   test('Single move action', () => {
@@ -46,14 +46,19 @@ describe('Actor Tests', () => {
     const tickAction: A.message = { key: "tick", params: [] };
     
     const newActor1 = actor.send(tickAction);
-    expect(newActor1?.oldVersion).toBe(actor);
-    
+    // test des 3 elements importants un par un, car je ne pouvait pas utiliser un .toEqual direct
+    expect(newActor1?.oldVersion?.location).toStrictEqual(actor?.location);
+    expect(newActor1?.oldVersion?.update(actor)).toEqual(actor);
+    expect(newActor1?.oldVersion?.oldVersion).toEqual(null);
+
     const newActor2 = newActor1?.send(tickAction);
-    expect(newActor2?.oldVersion).toBe(newActor1);
+    expect(newActor2?.oldVersion?.location).toStrictEqual(newActor1?.location);
+    expect(newActor2?.oldVersion?.oldVersion?.location).toStrictEqual(actor.location);
+    expect(newActor2?.oldVersion?.update(actor)).toEqual(actor);
 
     const newActor3 = newActor2?.send(tickAction);
-    expect(newActor3?.oldVersion).toBe(newActor2);
-
+    expect(newActor3?.oldVersion?.location).toStrictEqual(newActor2?.location);
+    expect(newActor3?.oldVersion?.update(actor)).toEqual(actor);
   });
 
   test('Alternating moves and ticks', () => {
@@ -62,13 +67,11 @@ describe('Actor Tests', () => {
     
     actor.send(moveAction);
     let newActor = actor.send(tickAction);
-    console.log(newActor);
-    console.log(newActor?.oldVersion);
     expect(newActor?.oldVersion?.location).toEqual({ x: 0, y: 0 });
     newActor?.send(moveAction);
     newActor = newActor?.send(tickAction);
     expect(newActor?.location).toEqual({ x: 2, y: 2 });
-    expect(newActor?.update(actor)).toBe(actor); // si update est initailisé à l'identité
+    expect(newActor?.update(actor)).toStrictEqual(actor); // si update est initailisé à l'identité
   });
 
   test('Move with zero values', () => {
@@ -76,7 +79,7 @@ describe('Actor Tests', () => {
     actor.send(action);
     const newActor = actor.send({ key: "tick", params: [] });
     expect(newActor?.location).toEqual({ x: 0, y: 0 });
-    expect(newActor?.update(actor)).toBe(actor);
+    expect(newActor?.update(actor)).toStrictEqual(actor);
   });
 
   test('Multiple moves in different directions', () => {
@@ -89,12 +92,12 @@ describe('Actor Tests', () => {
     actions.forEach(action => actor.send(action));
     const newActor = actor.send({ key: "tick", params: [] });
     expect(newActor?.location).toEqual({ x: 3, y: 0 });
-    expect(newActor?.update(actor)).toBe(actor);
+    expect(newActor?.update(actor)).toStrictEqual(actor);
   });
 
   test('Update function identity', () => {
     const newActor = actor.send({ key: "tick", params: [] });
-    expect(newActor?.update(newActor)).toBe(newActor);
+    expect(newActor?.update(newActor)).toStrictEqual(newActor);
   });
 
 });
