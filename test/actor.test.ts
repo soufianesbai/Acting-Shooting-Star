@@ -68,9 +68,11 @@ describe('Actor Tests', () => {
     actor.send(moveAction);
     let newActor = actor.send(tickAction);
     expect(newActor?.oldVersion?.location).toEqual({ x: 0, y: 0 });
+    expect(newActor?.location).toEqual({ x: 1, y: 1 });
     newActor?.send(moveAction);
     newActor = newActor?.send(tickAction);
     expect(newActor?.location).toEqual({ x: 2, y: 2 });
+    expect(newActor?.oldVersion?.location).toEqual({ x: 1, y: 1 });
     expect(newActor?.update(actor)).toStrictEqual(actor); // si update est initailisé à l'identité
   });
 

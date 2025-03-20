@@ -20,7 +20,7 @@ function make_world(actors: A.actor[]): world {
           throw new Error("send didnt return actor");
         }
       });
-      return { actors: newActors, tick: w.tick,transmit :w.transmit,include: w.include};
+      return make_world(newActors);
     },
     transmit: (messages: A.message[]) => {
       messages.forEach((m: A.message) => {
