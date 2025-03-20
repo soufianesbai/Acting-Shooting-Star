@@ -9,7 +9,10 @@ type world = {
 
 function make_world(actors: A.actor[]): world {
   const w : world = {
-    actors: actors,
+    actors: actors.map((actor:A.actor) => {
+      actor.create = (a:A.actor) => w.include([a])
+      return actor;
+    }),
     tick: (): world => {
       const newActors = w.actors.map((actor: A.actor) => {
         const newActor = actor.send({ key: "tick", params: [] });
@@ -32,8 +35,12 @@ function make_world(actors: A.actor[]): world {
         });
       });
     },
-    include : (newActors: A.actor[]) => {
-      w.actors = [...w.actors,...newActors];
+    include: (newActors: A.actor[]) => {
+      const newActorswithCreate = newActors.map((actor: A.actor) => {
+        actor.create = (b: A.actor) => w.include([b])
+        return actor;
+      });
+      w.actors = [...w.actors, ...newActorswithCreate];
     }
   };
   return w;

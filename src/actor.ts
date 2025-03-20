@@ -7,6 +7,7 @@ type actor = {
     actions: { [key: string]: (a: actor, ...rest: any) => actor };
     update: (actor: actor) => actor;
     send: (message: message) => actor | void;
+    create: (actor: actor) => void;
     oldVersion: null | actor;
 };
 
@@ -21,10 +22,7 @@ function make_actor(p: position, old: null | actor): actor {
     const a: actor = {
         location: p,
         actions: {},
-        update: (oldActor: actor): actor => {
-            const updated = { ...oldActor };  // Create a shallow copy of oldActor
-            return (oldActor.oldVersion===null)? updated : oldActor; 
-        },
+        update: (oldActor: actor): actor => oldActor,
         send: (m: message) => {
             const oldUpdate = a.update;
             const k = m.key;
@@ -44,7 +42,10 @@ function make_actor(p: position, old: null | actor): actor {
                 return undefined;
             }
         },
-        oldVersion: old??null
+        oldVersion: old??null,
+        create: (actor: actor) => {
+            return undefined
+        },
     };
     // move prend oldversion pour le parametre "oldVersion" car vu qu'on a pas recu un nouveau tick il faut garder la version du tick dernier 
     const move = (a: actor, dx: position): actor => make_actor(position_add(a.location, dx), a.oldVersion);

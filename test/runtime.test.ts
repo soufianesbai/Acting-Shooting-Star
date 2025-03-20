@@ -83,4 +83,47 @@ describe('make_world function', () => {
     expect(newWorld.actors[0].oldVersion?.location).toEqual({ x: 1, y: 1 });
     expect(newWorld.actors[1].oldVersion?.location).toEqual({ x: 2, y: 2 });    
   });
+
+  test('actor create function adds new actor to world', () => {
+    const newActorPosition = { x: 5, y: 5 };
+    const newActorPosition1 = { x: 0, y: 5 };
+    const newActorPosition2 = { x: 0, y: 3 };
+    world.actors[0].create(A.make_actor(newActorPosition, null));
+
+    expect(world.actors).toHaveLength(3);
+    expect(world.actors[2].location).toEqual(newActorPosition);
+    expect(world.actors[2].oldVersion).toEqual(null);
+
+    let actor = A.make_actor(newActorPosition1, null);
+    world.actors[2].create(actor);
+    
+    expect(world.actors).toHaveLength(4);
+    expect(world.actors[3].location).toEqual(newActorPosition1);
+    expect(world.actors[3].oldVersion).toEqual(null);
+
+    actor.create(A.make_actor(newActorPosition2, null));
+    
+    expect(world.actors).toHaveLength(5); 
+    expect(world.actors[3].location).toEqual(newActorPosition1);
+    expect(world.actors[3].oldVersion).toEqual(null);
+  });
+  // test('actor creates new actors in the correct world', () => {
+  //   const sharedActor = A.make_actor({ x: 0, y: 0 }, null);
+  //   const world1 = R.make_world([A.make_actor({ x: 0, y: 0 }, null)]);
+  //   const world2 = R.make_world([A.make_actor({ x: 0, y: 0 }, null)]);
+
+  //   world1.actors[0].create(sharedActor);
+  //   world2.actors[0].create(sharedActor);
+
+  //   expect(world1.actors).toHaveLength(2);
+  //   expect(world2.actors).toHaveLength(2);
+
+  //   sharedActor.create(A.make_actor({ x: 0, y: 0 }, null));
+  //   console.log(world1.actors.length,world2.actors.length);
+  // });
+
+  test("make_world given empty list, makes 0 lenght list 'actors'", () => {
+    let world1 = R.make_world([]);
+    expect(world1.actors).toHaveLength(0);
+  });
 });
