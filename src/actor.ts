@@ -27,29 +27,25 @@ function make_actor(p: position, old: null | actor): actor {
             const oldUpdate = a.update;
             const k = m.key;
             const action = a.actions[k];
-            // console.log("got action : "+k);
             if (k === "tick") {
-                const updated : actor = a.update(a);
-                if(updated!==null){
-                    return make_actor(updated.location, make_actor(a.location,a.oldVersion));
-                }  
-                return undefined;
+                const updated: actor = a.update(a);
+                return make_actor(updated.location, make_actor(a.location, a.oldVersion));
             }
-            else{
+            else {
                 a.update = (oldActor: actor): actor => {
                     return action(oldUpdate(oldActor), paramToPosition(m.params));
                 };
                 return undefined;
             }
         },
-        oldVersion: old??null,
+        oldVersion: old ?? null,
         create: (actor: actor) => {
             return undefined;
         },
     };
-    // move prend oldversion pour le parametre "oldVersion" car vu qu'on a pas recu un nouveau tick il faut garder la version du tick dernier 
+
     const move = (a: actor, dx: position): actor => make_actor(position_add(a.location, dx), a.oldVersion);
-    
+
     a.actions.move = move;
 
     a.actions.collide = (a: actor): actor => {
