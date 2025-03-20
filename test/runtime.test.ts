@@ -147,12 +147,12 @@ describe('make_world function', () => {
     expect(world1.added()).toHaveLength(1);
     expect(world2.added()).toHaveLength(1);
 
-    console.log(world1.added(),world2.added());
+    // console.log(world1.added(),world2.added());
     sharedActor.location = {x:-1,y:-5};
-    console.log(world1.added(),world2.added());
+    // console.log(world1.added(),world2.added());
     sharedActor.create(A.make_actor({ x: 0, y: 0 }, null));
-    console.log(world1.added());
-    console.log(world2.added());
+    // console.log(world1.added());
+    // console.log(world2.added());
 
   });
 
