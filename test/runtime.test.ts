@@ -94,7 +94,7 @@ describe('make_world function', () => {
     expect(world.actors[2].location).toEqual(newActorPosition);
     expect(world.actors[2].oldVersion).toEqual(null);
 
-    let actor = A.make_actor(newActorPosition1, null);
+    const actor = A.make_actor(newActorPosition1, null);
     world.actors[2].create(actor);
     
     expect(world.actors).toHaveLength(4);
@@ -123,7 +123,7 @@ describe('make_world function', () => {
   // });
 
   test("make_world given empty list, makes 0 lenght list 'actors'", () => {
-    let world1 = R.make_world([]);
+    const world1 = R.make_world([]);
     expect(world1.actors).toHaveLength(0);
   });
 });

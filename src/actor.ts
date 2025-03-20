@@ -44,7 +44,7 @@ function make_actor(p: position, old: null | actor): actor {
         },
         oldVersion: old??null,
         create: (actor: actor) => {
-            return undefined
+            return undefined;
         },
     };
     // move prend oldversion pour le parametre "oldVersion" car vu qu'on a pas recu un nouveau tick il faut garder la version du tick dernier 
