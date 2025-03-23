@@ -5,7 +5,7 @@ describe('Actor Tests', () => {
   let anotherActor: A.actor;
 
   beforeEach(() => {
-    actor = A.make_actor({ x: 0, y: 0 },null);
+    actor = A.make_actor({ x: 0, y: 0 }, null);
     anotherActor = A.make_actor({ x: 0, y: 0 }, null);
   });
 
@@ -28,7 +28,7 @@ describe('Actor Tests', () => {
       { key: "move", params: [2, 2] },
       { key: "move", params: [3, 3] },
     ];
-    
+
     actions.forEach(action => actor.send(action));
     expect(actor.update(actor)).not.toBe(actor);
     const newActor = actor.send({ key: "tick", params: [] });
@@ -44,9 +44,8 @@ describe('Actor Tests', () => {
 
   test('Multiple ticks without moves', () => {
     const tickAction: A.message = { key: "tick", params: [] };
-    
+
     const newActor1 = actor.send(tickAction);
-    // test des 3 elements importants un par un, car je ne pouvait pas utiliser un .toEqual direct
     expect(newActor1?.oldVersion?.location).toStrictEqual(actor?.location);
     expect(newActor1?.oldVersion?.update(actor)).toEqual(actor);
     expect(newActor1?.oldVersion?.oldVersion).toEqual(null);
@@ -64,7 +63,7 @@ describe('Actor Tests', () => {
   test('Alternating moves and ticks', () => {
     const moveAction: A.message = { key: "move", params: [1, 1] };
     const tickAction: A.message = { key: "tick", params: [] };
-    
+
     actor.send(moveAction);
     let newActor = actor.send(tickAction);
     expect(newActor?.oldVersion?.location).toEqual({ x: 0, y: 0 });
@@ -73,7 +72,7 @@ describe('Actor Tests', () => {
     newActor = newActor?.send(tickAction);
     expect(newActor?.location).toEqual({ x: 2, y: 2 });
     expect(newActor?.oldVersion?.location).toEqual({ x: 1, y: 1 });
-    expect(newActor?.update(actor)).toStrictEqual(actor); // si update est initailisé à l'identité
+    expect(newActor?.update(actor)).toStrictEqual(actor);
   });
 
   test('Move with zero values', () => {
@@ -90,7 +89,7 @@ describe('Actor Tests', () => {
       { key: "move", params: [-1, 2] },
       { key: "move", params: [3, -3] },
     ];
-    
+
     actions.forEach(action => actor.send(action));
     const newActor = actor.send({ key: "tick", params: [] });
     expect(newActor?.location).toEqual({ x: 3, y: 0 });
@@ -102,4 +101,133 @@ describe('Actor Tests', () => {
     expect(newActor?.update(newActor)).toStrictEqual(newActor);
   });
 
+  test('Collision between two actors', () => {
+    const actor1 = A.make_actor({ x: 0, y: 0 }, null);
+    const actor2 = A.make_actor({ x: 0, y: 0 }, null, 3);
+    
+    actor1.send({ key: "collide", params: [actor2] });
+    
+    const updatedActor = actor1.send({ key: "tick", params: [] });
+    
+    expect(updatedActor?.health).toBe(9); 
+  });
+  
+  test('Healing an actor', () => {
+    const actor = A.make_actor({ x: 0, y: 0 }, null, 5);
+    
+    actor.send({ key: "heal", params: [5] });
+    
+    const updatedActor = actor.send({ key: "tick", params: [] });
+    
+    expect(updatedActor?.health).toBe(10);
+  });
+
+  test('Actor is dead after collision', () => {
+    const actorWithZeroHealth = A.make_actor({ x: 0, y: 0 }, null, 0);
+    expect(actorWithZeroHealth.isDead).toBe(true);
+  });
+
+  test('Actor dies when health drops to zero', () => {
+    const actor = A.make_actor({ x: 0, y: 0 }, null, 1);
+    
+    actor.send({ key: "collide", params: [A.make_actor({ x: 0, y: 0 }, null)] });
+    const updatedActor = actor.send({ key: "tick", params: [] });
+    
+    expect(updatedActor?.health).toBe(0);
+    expect(updatedActor?.isDead).toBe(true);
+  });
+
+  test('Actor health cannot exceed maximum (10)', () => {
+    const actor = A.make_actor({ x: 0, y: 0 }, null, 8);
+    
+    actor.send({ key: "heal", params: [5] });
+    const updatedActor = actor.send({ key: "tick", params: [] });
+    
+    expect(updatedActor?.health).toBe(10); // Should be capped at 10
+  });
+
+  test('Actor preserves health across multiple ticks', () => {
+    const actor = A.make_actor({ x: 0, y: 0 }, null, 5);
+    
+    // First tick - no changes
+    const firstTick = actor.send({ key: "tick", params: [] });
+    expect(firstTick?.health).toBe(5);
+    
+    // Heal the actor
+    firstTick?.send({ key: "heal", params: [2] });
+    const secondTick = firstTick?.send({ key: "tick", params: [] });
+    expect(secondTick?.health).toBe(7);
+    
+    // Cause damage through collision
+    secondTick?.send({ key: "collide", params: [A.make_actor({ x: 0, y: 0 }, null)] });
+    const thirdTick = secondTick?.send({ key: "tick", params: [] });
+    expect(thirdTick?.health).toBe(6);
+  });
+
+  test('Multiple collisions reduce health accordingly', () => {
+    const actor = A.make_actor({ x: 0, y: 0 }, null, 10);
+    
+    actor.send({ key: "collide", params: [A.make_actor({ x: 0, y: 0 }, null)] });
+    actor.send({ key: "collide", params: [A.make_actor({ x: 0, y: 0 }, null)] });
+    actor.send({ key: "collide", params: [A.make_actor({ x: 0, y: 0 }, null)] });
+    
+    const updatedActor = actor.send({ key: "tick", params: [] });
+    
+    expect(updatedActor?.health).toBe(7); // 10 - 3 damage from collisions
+  });
+
+  test('Combined actions: move, collide, and heal in sequence', () => {
+    const actor = A.make_actor({ x: 0, y: 0 }, null, 5);
+    
+    // Move, then collide, then heal
+    actor.send({ key: "move", params: [3, 4] });
+    actor.send({ key: "collide", params: [A.make_actor({ x: 0, y: 0 }, null)] });
+    actor.send({ key: "heal", params: [2] });
+    
+    const updatedActor = actor.send({ key: "tick", params: [] });
+    
+    expect(updatedActor?.location).toEqual({ x: 3, y: 4 }); // Moved
+    expect(updatedActor?.health).toBe(6); // 5 - 1 (collision) + 2 (healing) = 6
+  });
+
+  test('Time travel: accessing previous actor states', () => {
+    const actor = A.make_actor({ x: 0, y: 0 }, null, 10);
+    
+    // First move and tick
+    actor.send({ key: "move", params: [1, 1] });
+    const firstMove = actor.send({ key: "tick", params: [] });
+    
+    // Second move and tick
+    firstMove?.send({ key: "move", params: [2, 2] });
+    const secondMove = firstMove?.send({ key: "tick", params: [] });
+    
+    // Third move and tick with health change
+    secondMove?.send({ key: "move", params: [3, 3] });
+    secondMove?.send({ key: "collide", params: [A.make_actor({ x: 0, y: 0 }, null)] });
+    const thirdMove = secondMove?.send({ key: "tick", params: [] });
+    
+    // Check current state
+    expect(thirdMove?.location).toEqual({ x: 6, y: 6 });
+    expect(thirdMove?.health).toBe(9);
+    
+    // Check previous state (second move)
+    expect(thirdMove?.oldVersion?.location).toEqual({ x: 3, y: 3 });
+    expect(thirdMove?.oldVersion?.health).toBe(10);
+    
+    // Check state before that (first move)
+    expect(thirdMove?.oldVersion?.oldVersion?.location).toEqual({ x: 1, y: 1 });
+    expect(thirdMove?.oldVersion?.oldVersion?.health).toBe(10);
+  });
+
+  test('Actor dies if created with zero health', () => {
+    const actor = A.make_actor({ x: 5, y: 5 }, null, 0);
+    expect(actor.isDead).toBe(true);
+    expect(actor.health).toBe(0);
+  });
+
+  test('Actor with negative health should be marked as dead', () => {
+    const actor = A.make_actor({ x: 5, y: 5 }, null, -5);
+    expect(actor.isDead).toBe(true);
+    expect(actor.health).toBe(-5);
+  });
 });

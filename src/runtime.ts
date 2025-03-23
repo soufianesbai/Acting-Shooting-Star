@@ -16,14 +16,32 @@ function make_world(actors: A.actor[]): world {
       return actor;
     }),
 
-    // Tick function: updates all actors and returns a new world state
+    // Modified tick function to include collision handling
     tick: (): world => {
-      const newActors = w.actors.map((actor: A.actor) => {
-        const newActor = actor.send({ key: "tick", params: [] });
-        return newActor ?? actor; // If `send` returns null, keep the old actor
+      // First, detect collisions between actors
+      const collisions = detectCollisions(w.actors);
+      
+      // Process all collisions by sending 'collide' messages to both actors involved
+      collisions.forEach(([a1, a2]) => {
+        a1.send({ key: "collide", params: [a2] });
+        a2.send({ key: "collide", params: [a1] });
       });
-      return make_world([...newActors, ...w.added]); // Recreate the world with updated actors
+
+      // Then update all actors by sending them the "tick" message
+      const updatedActors = w.actors.map(actor => {
+        const newActor = actor.send({ key: "tick", params: [] });
+        return newActor ?? actor;
+      });
+
+      // Filter out dead actors
+      const livingActors = updatedActors.filter(actor => !actor.isDead);
+
+      // Create a new world with the living actors and the new ones
+      const worldWithUpdatedActors = make_world([...livingActors, ...w.added]);
+
+      return worldWithUpdatedActors;
     },
+
 
     // Transmit function: sends messages to all actors
     transmit: (messages: A.message[]) => {
@@ -48,18 +66,42 @@ function make_world(actors: A.actor[]): world {
       const newActorswithCreate = newActors.map((actor: A.actor) => {
         const copy = A.make_actor(actor.location, actor.oldVersion); // Create a copy of the actor
         copy.create = (b: A.actor) => w.include([b]);  // Ensures the copied actor can create new actors
-        return copy; 
+        return copy;
       });
 
       // Update the list of actors to be added in the next tick
       w.added = [...oldAdded, ...newActorswithCreate];
     }
   };
-  
+
   return w;
+}
+
+/**
+ * Detects collisions between actors in the world
+ * 
+ * This function compares the positions of all actors and returns pairs of
+ * actors that are located at the same position, indicating a collision.
+ * 
+ * @param actors - Array of actors to check for collisions
+ * @returns Array of actor pairs that are colliding
+ */
+function detectCollisions(actors: A.actor[]): [A.actor, A.actor][] {
+  // Generate all possible pairs of actors
+  const generatePairs = (xs: A.actor[]): [A.actor, A.actor][] =>
+    xs.flatMap((a1, i) =>
+      xs.slice(i + 1).map(a2 => [a1, a2] as [A.actor, A.actor])
+    );
+
+  // Filter pairs where actors are at the same position
+  const areColliding = ([a1, a2]: [A.actor, A.actor]): boolean =>
+    a1.location.x === a2.location.x && a1.location.y === a2.location.y;
+
+  return generatePairs(actors).filter(areColliding);
 }
 
 export {
   world,
   make_world,
+  detectCollisions,
 };

@@ -12,6 +12,8 @@ type actor = {
     send: (message: message) => actor | void; // Function to process a message
     create: (actor: actor) => void; // Function to create a new actor
     oldVersion: actor | null; // Keeps track of the previous version of the actor
+    health: number; // Health points of the actor
+    isDead?: boolean; // Indicates if actor should be removed
 };
 
 // Adds two positions together and returns the result
@@ -23,8 +25,15 @@ function paramToPosition(param: any[]): position {
     return { x: param[0], y: param[1] };
 }
 
-// Function to create a new actor
-function make_actor(p: position, old: null | actor): actor {
+/**
+ * Creates a new actor with the specified position, previous version, and health
+ * 
+ * @param p - The position of the actor
+ * @param old - The previous version of the actor (for time travel)
+ * @param health - The health points of the actor (default: 10)
+ * @returns A new actor instance
+ */
+function make_actor(p: position, old: actor | null, health: number = 10): actor {
     const a: actor = {
         location: p, // Set initial position
         actions: {},// Initialize empty action list
@@ -37,17 +46,37 @@ function make_actor(p: position, old: null | actor): actor {
             const oldUpdate = a.update;
             const k = m.key;
             const action = a.actions[k];
+
             // If the message is a "tick", update the actor and store the old version
             if (k === "tick") {
                 const updated: actor = a.update(a);
-                return make_actor(updated.location, make_actor(a.location, a.oldVersion));
+                return make_actor(updated.location, make_actor(a.location, a.oldVersion, a.health), updated.health);
             }
+
             // Otherwise, modify the update function based on the action received
-            else {
+            else if (action) {
                 a.update = (oldActor: actor): actor => {
-                    return action(oldUpdate(oldActor), paramToPosition(m.params));
+                    // Adapter les paramètres en fonction du type d'action
+                    if (k === "move") {
+                        return action(oldUpdate(oldActor), paramToPosition(m.params));
+                    } else if (k === "heal") {
+                        // Pour heal, on passe directement le montant de healing
+                        return action(oldUpdate(oldActor), m.params[0]);
+                    } else if (k === "collide") {
+                        // Pour collide, on passe directement l'autre acteur
+                        return action(oldUpdate(oldActor), m.params[0]);
+                    } else if (k === "attack") {
+                        // Pour attack, on passe la cible
+                        return action(oldUpdate(oldActor), m.params[0]);
+                    } else {
+                        // Pour les autres cas, on passe les paramètres tels quels
+                        return action(oldUpdate(oldActor), ...m.params);
+                    }
                 };
                 return undefined; // Return nothing if it's not a "tick"
+            } else {
+                // Action not found - return undefined explicitly
+                return undefined;
             }
         },
 
@@ -56,19 +85,49 @@ function make_actor(p: position, old: null | actor): actor {
         create: (actor: actor) => {
             return undefined;
         },
+
+        health: health, // Set initial health
+        isDead: health <= 0,
     };
 
     // Move function: creates a new actor with an updated position
-    const move = (a: actor, movement: position): actor => make_actor(position_add(a.location, movement), a.oldVersion);
+    const move = (a: actor, movement: position): actor => {
+        return make_actor(position_add(a.location, movement), a.oldVersion, a.health);
+    };
 
-    // Assign the move function to the actions list
-    a.actions.move = move;
-    
-    // Not yet fully implemented
-    a.actions.collide = (a: actor): actor => {
-        console.log("Collision!");
+    // Collide function: handles collision with another actor
+    const collide = (a: actor, otherActor: actor): actor => {
+        // Reduce health on collision
+        const newHealth = a.health - 1;
+
+        // Mark the actor as dead
+        if (newHealth <= 0) {
+            const deadActor = make_actor(a.location, a, 0);
+            deadActor.isDead = true;
+            return deadActor; // Return the actor after collision
+        }
+
+        // Create a new actor at the new position with reduced health
+        return make_actor(a.location, a.oldVersion, newHealth); // Return the updated actor
+    };
+
+    // Heal function: increases the actor's health
+    const heal = (a: actor, amount: number): actor => {
+        const newHealth = Math.min(a.health + amount, 10); // Cap health at 10
+        return make_actor(a.location, a.oldVersion, newHealth); // Return healed actor
+    };
+
+    // Attack function: allows an actor to attack another actor
+    const attack = (a: actor, target: actor): actor => {
+        // To be implemented when we develop the bullet version
         return a;
     };
+
+    // Assign actions to the actor
+    a.actions.move = move;
+    a.actions.collide = collide;
+    a.actions.attack = attack;
+    a.actions.heal = heal;
 
     return a;
 }
