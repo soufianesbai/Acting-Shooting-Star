@@ -1,3 +1,5 @@
+import { isJSDocReadonlyTag } from "typescript";
+
 // Define a position type with x and y coordinates
 type position = { x: number, y: number };
 
@@ -15,6 +17,20 @@ type actor = {
     health: number; // Health points of the actor
     isDead?: boolean; // Indicates if actor should be removed
 };
+
+// We don't need the whole previous version of the enemy, the prev position would be enough since we will just update the position
+type enemy = {
+    location: position;
+    health: number;
+    isDead?: boolean;
+}
+
+type bullet = {
+    location: position;
+    health: number;
+    isDead?: boolean;
+    isActorBullet?: boolean;
+}
 
 // Adds two positions together and returns the result
 function position_add(p1: position, p2: position): position {
@@ -118,7 +134,7 @@ function make_actor(p: position, old: actor | null, health: number = 10): actor 
     };
 
     // Attack function: allows an actor to attack another actor
-    const attack = (a: actor, target: actor): actor => {
+    const attack = (a: actor, target: actor): actor => {//autre version au dessous
         // To be implemented when we develop the bullet version
         return a;
     };
@@ -132,9 +148,52 @@ function make_actor(p: position, old: actor | null, health: number = 10): actor 
     return a;
 }
 
+function make_enemy(p: position , health: number=2)
+{
+    let e : enemy = {
+        location: p,
+        health: health,
+        isDead: false,
+        }
+    return e;
+}
+
+function move_enemy(enemy : enemy)
+{
+    const e : enemy = make_enemy(position_add(enemy.location , { x : 0 , y : -1 }) , enemy.health);
+    return e;
+}
+
+function shoot_enemy(enemy : enemy)
+{
+    const e : enemy = make_enemy(enemy.location , enemy.health - 1);
+    if ( e.health <=0 )
+    {
+        e.isDead = true;
+    }
+    return e;
+}
+
+// function attack(element : actor | enemy)
+// {
+//     if (element is actor)
+//     {
+//         make_bullet(element.position); The bullet by default goes up directly
+//     }
+//     else
+//     {
+//         make_bullet(element.position); The bullet goes down by default directly
+//     }
+// }
+
 export {
     make_actor,
+    make_enemy,
+    move_enemy,
+    shoot_enemy,
     position,
     message,
     actor,
+    enemy,
+    bullet,
 };
