@@ -72,22 +72,12 @@ function make_actor(p: position, old: actor | null, health: number = 10): actor 
             // Otherwise, modify the update function based on the action received
             else if (action) {
                 a.update = (oldActor: actor): actor => {
-                    // Adapter les paramètres en fonction du type d'action
+                    // Special handling for move action to convert params to position
                     if (k === "move") {
                         return action(oldUpdate(oldActor), paramToPosition(m.params));
-                    } else if (k === "heal") {
-                        // Pour heal, on passe directement le montant de healing
-                        return action(oldUpdate(oldActor), m.params[0]);
-                    } else if (k === "collide") {
-                        // Pour collide, on passe directement l'autre acteur
-                        return action(oldUpdate(oldActor), m.params[0]);
-                    } else if (k === "attack") {
-                        // Pour attack, on passe la cible
-                        return action(oldUpdate(oldActor), m.params[0]);
-                    } else {
-                        // Pour les autres cas, on passe les paramètres tels quels
-                        return action(oldUpdate(oldActor), ...m.params);
                     }
+                    // For other actions, pass parameters directly
+                    return action(oldUpdate(oldActor), ...m.params);
                 };
                 return undefined; // Return nothing if it's not a "tick"
             } else {
@@ -148,27 +138,23 @@ function make_actor(p: position, old: actor | null, health: number = 10): actor 
     return a;
 }
 
-function make_enemy(p: position , health: number=2)
-{
-    let e : enemy = {
+function make_enemy(p: position, health: number = 2) {
+    let e: enemy = {
         location: p,
         health: health,
         isDead: false,
-        }
+    }
     return e;
 }
 
-function move_enemy(enemy : enemy)
-{
-    const e : enemy = make_enemy(position_add(enemy.location , { x : 0 , y : -1 }) , enemy.health);
+function move_enemy(enemy: enemy) {
+    const e: enemy = make_enemy(position_add(enemy.location, { x: 0, y: -1 }), enemy.health);
     return e;
 }
 
-function shoot_enemy(enemy : enemy)
-{
-    const e : enemy = make_enemy(enemy.location , enemy.health - 1);
-    if ( e.health <=0 )
-    {
+function shoot_enemy(enemy: enemy) {
+    const e: enemy = make_enemy(enemy.location, enemy.health - 1);
+    if (e.health <= 0) {
         e.isDead = true;
     }
     return e;
