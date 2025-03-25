@@ -13,18 +13,30 @@ terminal.clear();
 terminal.grabInput(true);
 
 const player = A.make_actor({ x: 10, y: 5 }, null);
+const enemy1 = A.make_enemy({ x: 15, y: 15 });
+const enemy2 = A.make_enemy({ x: 8, y: 5 });
+const enemy3 = A.make_enemy({ x: 6, y: 3 });
+const enemy4 = A.make_enemy({ x: 11, y: 9 });
 
-let world = W.make_world(player, []);
+const enemies = []
+enemies.push(enemy1);
+enemies.push(enemy2);
+enemies.push(enemy3);
+enemies.push(enemy4);
+
+let world = W.make_world(player, enemies);
 
 function renderWorld(world: W.world) {
     terminal.clear();
-
     for (let y = 0; y < GRID_HEIGHT; y++) {
         for (let x = 0; x < GRID_WIDTH; x++) {
             const actor = world.actors.find((a: A.actor) => a.location.x === x && a.location.y === y);
             if (actor) {
+                terminal.moveTo(x + 1, y + 1).bgRed().white(' A ');
+            } else if (world.player.location.x === x && world.player.location.y === y) {
                 terminal.moveTo(x + 1, y + 1).bgGreen().white(' A ');
-            } else {
+            }
+            else {
                 terminal.moveTo(x + 1, y + 1).bgBlack().white(' . ');
             }
         }
@@ -50,20 +62,20 @@ terminal.on('key', (name: string, matches: string[], data: any) => {
     }
 
     if (name === 'UP') {
-        world.transmit([{ key: 'move', params: [0, -1] }]);
+        world.player.send({ key: 'move', params: [0, -1] });
     } else if (name === 'DOWN') {
-        world.transmit([{ key: 'move', params: [0, 1] }]);
+        world.player.send({ key: 'move', params: [0, 1] });
     } else if (name === 'LEFT') {
-        world.transmit([{ key: 'move', params: [-1, 0] }]);
+        world.player.send({ key: 'move', params: [-1, 0] });
     } else if (name === 'RIGHT') {
-        world.transmit([{ key: 'move', params: [1, 0] }]);
+        world.player.send({ key: 'move', params: [1, 0] });
     } else if (name === 'T' || name === 't') {
         world = world.tick();
     } else if (name === 'C' || name === 'c') {
-        const randomX = Math.floor(Math.random() * GRID_WIDTH);
-        const randomY = Math.floor(Math.random() * GRID_HEIGHT);
-        const newActor = A.make_actor({ x: randomX, y: randomY }, null);
-        world.include([newActor]);
+        // const randomX = Math.floor(Math.random() * GRID_WIDTH);
+        // const randomY = Math.floor(Math.random() * GRID_HEIGHT);
+        // const newActor = A.make_actor({ x: randomX, y: randomY }, null);
+        // world.include([newActor]);
     }
 
     renderWorld(world);
