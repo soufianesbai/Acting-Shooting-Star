@@ -48,7 +48,7 @@ function paramToPosition(param: any[]): position {
  * @param health - The health points of the actor (default: 10)
  * @returns A new actor instance
  */
-function make_actor(p: position, old: actor | null, health: number = 10, v?: velocity): actor {
+function make_actor(p: position, old: actor | null, health: number = 10, v?: velocity, type: actorType=actorType.ANY): actor {
     const a: actor = {
         location: p, // Set initial position
         velocity: v, // Set initial velocity if provided
@@ -66,7 +66,7 @@ function make_actor(p: position, old: actor | null, health: number = 10, v?: vel
             // If the message is a "tick", update the actor and store the old version
             if (k === "tick") {
                 const updated: actor = a.update(a);
-                return make_actor(updated.location, make_actor(a.location, a.oldVersion, a.health), updated.health,a.velocity??{x:0,y:0});
+                return make_actor(updated.location, make_actor(a.location, a.oldVersion, a.health), updated.health,a.velocity??{x:0,y:0},a.type);
             }
 
             // Otherwise, modify the update function based on the action received
@@ -95,12 +95,21 @@ function make_actor(p: position, old: actor | null, health: number = 10, v?: vel
         health: health, // Set initial health
         isDead: health <= 0,
 
-        type: actorType.ANY,
+        type: type,
+
+        // contact function: allows an actor to contact other actors
+        contact: (message: message, actors: actor[]) => {
+            actors.forEach(actor => {
+                actor.send(message);
+            });
+        }
     };
 
     // Move function: creates a new actor with an updated position
     const move = (a: actor, movement: position): actor => {
-        return make_actor(position_add(a.location, movement), a.oldVersion, a.health);
+        if (a.type === actorType.PLAYER)
+            movement.y=0;
+        return make_actor(position_add(a.location, movement), a.oldVersion, a.health,a.velocity, a.type);
     };
 
     // Collide function: handles collision with another actor
@@ -110,56 +119,25 @@ function make_actor(p: position, old: actor | null, health: number = 10, v?: vel
 
         // Mark the actor as dead
         if (newHealth <= 0) {
-            const deadActor = make_actor(a.location, a, 0);
+            const deadActor = make_actor(a.location, a, 0, a.velocity, a.type);
             deadActor.isDead = true;
             return deadActor; // Return the actor after collision
         }
 
         // Create a new actor at the new position with reduced health
-        return make_actor(a.location, a.oldVersion, newHealth); // Return the updated actor
+        return make_actor(a.location, a.oldVersion, newHealth,a.velocity, a.type); // Return the updated actor
     };
 
     // Heal function: increases the actor's health
     const heal = (a: actor, amount: number): actor => {
         const newHealth = Math.min(a.health + amount, 10); // Cap health at 10
-        return make_actor(a.location, a.oldVersion, newHealth); // Return healed actor
+        return make_actor(a.location, a.oldVersion, newHealth, a.velocity, a.type); // Return healed actor
     };
 
-    // Attack function: allows an actor to attack another actor
-    const shoot = (a: actor, target: actor): actor => {
-        // To be implemented when we develop the bullet version
-        return a;
+    const freeze = (a: actor): actor => {
+        return make_actor(a.location, a.oldVersion, a.health,{x:0 ,y:0},a.type);
     };
-
-    // Attack function: allows an actor to attack another actor
-    const contact = (message: message,actors: actor[])=>{
-        actors.forEach(actor => {
-          actor.send(message);
-        });
-    };
-
-    // Assign actions to the actor
-    a.actions.move = move;
-    a.actions.collide = collide;
-    a.actions.attack = shoot;
-    a.actions.heal = heal;
-    a.contact = contact;
-    return a;
-}
-
-function make_player(p: position): actor {
-    const player = make_actor(p, null, 10);
-
-    player.type = actorType.PLAYER;
-
-    // Override the move action to restrict to horizontal movement only
-    player.actions.move = (a: actor, movement: position): actor => {
-        // Only allow horizontal movement (ignore y component)
-        const horizontalMovement = { x: movement.x, y: 0 };
-        return make_actor(position_add(a.location, horizontalMovement), a.oldVersion, a.health, a.velocity);
-    };
-
-    player.actions.shoot = (a: actor): actor => {
+    const shoot = (a: actor): actor => {
         // Create a bullet in front of the player
         const bulletPos = { x: a.location.x, y: a.location.y + 1 };
         const bullet = make_bullet(bulletPos, { x: 0, y: 1 });
@@ -169,12 +147,43 @@ function make_player(p: position): actor {
 
         return a;
     };
+    a.actions.freeze = freeze;
+    a.actions.shoot = shoot;
+    // Assign actions to the actor
+    a.actions.move = move;
+    a.actions.collide = collide;
+    a.actions.heal = heal;
+    return a;
+}
+
+function make_player(p: position): actor {
+    const player = make_actor(p, null, 10);
+
+    player.type = actorType.PLAYER;
+
+    // Override the move action to restrict to horizontal movement only
+    // player.actions.move = (a: actor, movement: position): actor => {
+    //     // Only allow horizontal movement (ignore y component)
+    //     const horizontalMovement = { x: movement.x, y: 0 };
+    //     return make_actor(position_add(a.location, horizontalMovement), a.oldVersion, a.health, a.velocity);
+    // };
+
+    // player.actions.shoot = (a: actor): actor => {
+    //     // Create a bullet in front of the player
+    //     const bulletPos = { x: a.location.x, y: a.location.y + 1 };
+    //     const bullet = make_bullet(bulletPos, { x: 0, y: 1 });
+
+    //     // Use the create function to add the bullet to the world
+    //     a.create(bullet);
+
+    //     return a;
+    // };
 
     return player;
 }
 
-function make_enemy(p: position,health:number,v?:velocity): actor {
-    const enemy = make_actor(p, null, 3, v??{ x: 0, y: -1 });
+function make_enemy(p: position,health:number=3, v?:velocity): actor {
+    const enemy = make_actor(p, null,health, v??{ x: 0, y: -1 });
 
     enemy.type = actorType.ENEMY;
 
@@ -199,19 +208,7 @@ function make_enemy(p: position,health:number,v?:velocity): actor {
     //     }
 
     //     return a;
-    // };
-
-    // add a function to actions that freeze the enemies
-    enemy.actions.freeze = (a: actor): actor => {
-
-        return make_actor(a.location, a.oldVersion, a.health,{x:0 ,y:0});
-    };
-
-    enemy.contact = (message: message, actors: actor[])=>{
-        actors.forEach(actor => {
-          actor.send(message);
-        });
-    };
+    //
 
     return enemy;
 }
