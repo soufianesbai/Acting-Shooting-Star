@@ -22,7 +22,7 @@ function make_world(player: A.actor, actors: A.actor[]): world {
     tick: (): world => {
       // First, detect collisions between actors
       const collisions = detectCollisions([...w.actors, w.player]);
-      
+
       // Process all collisions by sending 'collide' messages to both actors involved
       collisions.forEach(([a1, a2]) => {
         a1.send({ key: "collide", params: [a2] });
@@ -35,12 +35,29 @@ function make_world(player: A.actor, actors: A.actor[]): world {
         const newActor = actor.send({ key: "tick", params: [] });
         return newActor ?? actor;
       });
-      
+
       // Filter out dead actors
       const livingActors = updatedActors.filter(actor => !actor.isDead);
 
+      const numEnemies: number = A.count_type(livingActors, A.actorType.ENEMY);
+      let finalActors : A.actor[];
+      if (numEnemies <= 1) {
+        finalActors = [...livingActors, ...Array.from({ length: 3 - numEnemies }, () => {
+          let rd: number;
+          do {
+            rd = Math.floor(Math.random() * 50);
+          } while (livingActors.some(actor => actor.location.x === rd)); // To avoid collisions
+          return A.make_enemy({ x: rd, y: 0 });
+        })
+        ];
+      }
+      else
+      {
+        finalActors = livingActors;
+      }
+
       // Create a new world with the living actors and the new ones
-      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, [...livingActors, ...w.added]);
+      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, [...finalActors, ...w.added]);
 
       return worldWithUpdatedActors;
     },
@@ -53,7 +70,7 @@ function make_world(player: A.actor, actors: A.actor[]): world {
           throw new Error("world.transmit called with a 'tick' in the messages");
         }
         w.actors.forEach((actor: A.actor) => {
-          actor.send(m); // Each actor receives the message
+          actor.send(m); // Each player receives the message
         });
       });
     },
