@@ -87,6 +87,4 @@ function gameLoop() {
     setTimeout(gameLoop, 100);
 }
 
-// renderWorld(world);
-
 gameLoop();
