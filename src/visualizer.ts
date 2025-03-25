@@ -12,11 +12,9 @@ const GRID_HEIGHT = 20;
 terminal.clear();
 terminal.grabInput(true);
 
-const initialActors = [
-    A.make_actor({ x: 10, y: 5 }, null),
-];
+const player = A.make_actor({ x: 10, y: 5 }, null);
 
-let world = W.make_world(initialActors);
+let world = W.make_world(player, []);
 
 function renderWorld(world: W.world) {
     terminal.clear();
@@ -85,6 +83,7 @@ function constrainToGrid(world: W.world): W.world {
 function gameLoop() {
     world = constrainToGrid(world);
     renderWorld(world);
+    world = world.tick();
     setTimeout(gameLoop, 100);
 }
 
