@@ -27,7 +27,6 @@ type enemy = {
 
 type bullet = {
     location: position;
-    health: number;
     isDead?: boolean;
     isActorBullet?: boolean;
 }
@@ -159,6 +158,30 @@ function shoot_enemy(enemy: enemy) {
     }
     return e;
 }
+
+// function make_bullet(element: actor | enemy)
+// {
+//     if (actor)
+//     {
+//         const e:bullet = {element.location , false , true}
+//         return e;
+//     }
+//     const e:bullet = {element.location , false , false}
+//     return e;
+// }
+
+//function move_bullet(bullet : bullet)
+// {
+//     if (bullet.isActorBullet)
+//     {
+//         const new: bullet = { position_add(element.location , {x:0 , y:1}) , false , true}
+//         return new;
+//     }
+//     else
+//     {
+//         const new: bullet = { position_add(element.location , {x:0 , y:-1}) , false , false}
+//     }
+// }
 
 // function attack(element : actor | enemy)
 // {
