@@ -204,11 +204,20 @@ function make_bullet(p: position, velocity: velocity): actor {
     return bullet;
 }
 
+function count_type(actors : actor[] , type: actorType){
+    const newFromType : actor[] = actors.filter((x) => x.type === type);
+    return newFromType.length;
+}
+
 export {
     position,
     velocity,
     message,
     actor,
+    actorType,
+    count_type,
     position_add,
     make_actor,
+    make_bullet,
+    make_enemy,
 };
