@@ -27,6 +27,7 @@ type actor = {
     health: number; // Health points of the actor
     isDead?: boolean; // Indicates if actor should be removed
     type: actorType; // Actor's type
+    contact:(message: message,actors: actor[]) => void; //send message to actors 
 };
 
 // Adds two positions together and returns the result
@@ -65,7 +66,7 @@ function make_actor(p: position, old: actor | null, health: number = 10, v?: vel
             // If the message is a "tick", update the actor and store the old version
             if (k === "tick") {
                 const updated: actor = a.update(a);
-                return make_actor(updated.location, make_actor(a.location, a.oldVersion, a.health), updated.health);
+                return make_actor(updated.location, make_actor(a.location, a.oldVersion, a.health), updated.health,a.velocity??{x:0,y:0});
             }
 
             // Otherwise, modify the update function based on the action received
@@ -130,12 +131,19 @@ function make_actor(p: position, old: actor | null, health: number = 10, v?: vel
         return a;
     };
 
+    // Attack function: allows an actor to attack another actor
+    const contact = (message: message,actors: actor[])=>{
+        actors.forEach(actor => {
+          actor.send(message);
+        });
+    };
+
     // Assign actions to the actor
     a.actions.move = move;
     a.actions.collide = collide;
     a.actions.attack = shoot;
     a.actions.heal = heal;
-
+    a.contact = contact;
     return a;
 }
 
@@ -165,8 +173,8 @@ function make_player(p: position): actor {
     return player;
 }
 
-function make_enemy(p: position): actor {
-    const enemy = make_actor(p, null, 3, { x: 0, y: -1 });
+function make_enemy(p: position,health:number,v?:velocity): actor {
+    const enemy = make_actor(p, null, 3, v??{ x: 0, y: -1 });
 
     enemy.type = actorType.ENEMY;
 
@@ -192,6 +200,18 @@ function make_enemy(p: position): actor {
 
     //     return a;
     // };
+
+    // add a function to actions that freeze the enemies
+    enemy.actions.freeze = (a: actor): actor => {
+
+        return make_actor(a.location, a.oldVersion, a.health,{x:0 ,y:0});
+    };
+
+    enemy.contact = (message: message, actors: actor[])=>{
+        actors.forEach(actor => {
+          actor.send(message);
+        });
+    };
 
     return enemy;
 }
