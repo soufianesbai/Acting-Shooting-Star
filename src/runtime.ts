@@ -1,16 +1,17 @@
 import * as A from '#src/actor.js';
 
 type world = {
+  player: A.actor;
   actors: A.actor[]; // List of active actors in the world
-  // enemies: A.enemy[]; list of enemies
   tick: () => world;  // Updates the world and returns a new updated version
   transmit: (messages: A.message[]) => void; // Sends a list of messages to all actors
   include: (newActors: A.actor[]) => void; // Adds new actors to the world
   added: A.actor[]; // Temporarily stores newly added actors before the next tick
 }
 
-function make_world(actors: A.actor[]): world {
+function make_world(player: A.actor, actors: A.actor[]): world {
   const w: world = {
+    player: player,
     // Initialize actors and assign a `create` function to each one
     actors: actors.map((actor: A.actor) => {
       actor.create = (a: A.actor) => w.include([a]); // Allows the actor to create other actors
@@ -38,7 +39,7 @@ function make_world(actors: A.actor[]): world {
       const livingActors = updatedActors.filter(actor => !actor.isDead);
 
       // Create a new world with the living actors and the new ones
-      const worldWithUpdatedActors = make_world([...livingActors, ...w.added]);
+      const worldWithUpdatedActors = make_world(player, [...livingActors, ...w.added]);
 
       return worldWithUpdatedActors;
     },
