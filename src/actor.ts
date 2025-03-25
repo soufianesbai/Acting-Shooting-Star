@@ -217,6 +217,7 @@ export {
     actorType,
     count_type,
     position_add,
+    make_player,
     make_actor,
     make_bullet,
     make_enemy,
