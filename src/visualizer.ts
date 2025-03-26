@@ -12,20 +12,27 @@ const GRID_HEIGHT = 20;
 terminal.clear();
 terminal.grabInput(true);
 
-const player = A.make_actor({ x: 10, y: 5 }, null);
+const player = A.make_player({ x: 10, y: 5 });
 
 let world = W.make_world(player, []);
 
 function renderWorld(world: W.world) {
     terminal.clear();
+    
 
     for (let y = 0; y < GRID_HEIGHT; y++) {
         for (let x = 0; x < GRID_WIDTH; x++) {
-            const actor = world.actors.find((a: A.actor) => a.location.x === x && a.location.y === y);
-            if (actor) {
-                terminal.moveTo(x + 1, y + 1).bgGreen().white(' A ');
-            } else {
-                terminal.moveTo(x + 1, y + 1).bgBlack().white(' . ');
+            if (player.location.x === x && player.location.y === y) {
+                terminal.moveTo(x + 1, y + 1).bgBlue().white(' P ');
+            }
+            else {
+                const actor = world.actors.find((a: A.actor) => a.location.x === x && a.location.y === y);
+                if (actor) {
+                    terminal.moveTo(x + 1, y + 1).bgRed().white(' A ');
+                }
+                else {
+                    terminal.moveTo(x + 1, y + 1).bgBlack().white(' . ');
+                }
             }
         }
     }
@@ -50,19 +57,19 @@ terminal.on('key', (name: string, matches: string[], data: any) => {
     }
 
     if (name === 'UP') {
-        world.transmit([{ key: 'move', params: [0, -1] }]);
+        world.player.send({ key: 'move', params: [0, -1] });
     } else if (name === 'DOWN') {
-        world.transmit([{ key: 'move', params: [0, 1] }]);
+        world.player.send({ key: 'move', params: [0, 1] });
     } else if (name === 'LEFT') {
-        world.transmit([{ key: 'move', params: [-1, 0] }]);
+        world.player.send({ key: 'move', params: [-1, 0] });
     } else if (name === 'RIGHT') {
-        world.transmit([{ key: 'move', params: [1, 0] }]);
+        world.player.send({ key: 'move', params: [1, 0] });
     } else if (name === 'T' || name === 't') {
         world = world.tick();
     } else if (name === 'C' || name === 'c') {
         const randomX = Math.floor(Math.random() * GRID_WIDTH);
         const randomY = Math.floor(Math.random() * GRID_HEIGHT);
-        const newActor = A.make_actor({ x: randomX, y: randomY }, null);
+        const newActor = A.make_enemy({ x: randomX, y: randomY });
         world.include([newActor]);
     }
 
@@ -84,7 +91,8 @@ function gameLoop() {
     world = constrainToGrid(world);
     renderWorld(world);
     world = world.tick();
-    setTimeout(gameLoop, 100);
+    setTimeout(() => A.move_enemies(world.actors), 3000);
+    setTimeout(gameLoop , 100);
 }
 
 gameLoop();

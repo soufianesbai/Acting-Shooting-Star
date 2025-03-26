@@ -226,15 +226,29 @@ function count_type(actors : actor[] , type: actorType){
     return newFromType.length;
 }
 
+
+function move_enemies(actors: actor[])
+{
+    actors.forEach(actor => {
+        actor.send({ key: 'move' , params: [0 , 1]})
+    })
+    actors.forEach(actor => {
+        actor.send({ key: 'tick' , params: []})
+    })
+}
+
 export {
     position,
     velocity,
     message,
     actor,
     actorType,
+    paramToPosition,
     count_type,
     position_add,
     make_actor,
+    make_player,
     make_bullet,
     make_enemy,
+    move_enemies,
 };

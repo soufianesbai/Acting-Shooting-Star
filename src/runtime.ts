@@ -4,7 +4,7 @@ type world = {
   player: A.actor;
   actors: A.actor[]; // List of active actors in the world
   tick: () => world;  // Updates the world and returns a new updated version
-  transmit: (messages: A.message[]) => void; // Sends a list of messages to all actors
+  transmit: (messages: A.message[] , type : A.actorType) => void; // Sends a list of messages to all actors
   include: (newActors: A.actor[]) => void; // Adds new actors to the world
   added: A.actor[]; // Temporarily stores newly added actors before the next tick
 }
@@ -39,21 +39,41 @@ function make_world(player: A.actor, actors: A.actor[]): world {
       // Filter out dead actors
       const livingActors = updatedActors.filter(actor => !actor.isDead);
 
+      const numEnemies: number = A.count_type(livingActors, A.actorType.ENEMY);
+
+      let finalActors : A.actor[];
+
+      if (numEnemies <= 1) {
+        finalActors = [...livingActors, ...Array.from({ length: 3 - numEnemies }, () => {
+          let rd: number;
+          do {
+            rd = Math.floor(Math.random() * 50);
+          } while (livingActors.some(actor => actor.location.x === rd)); // To avoid collisions
+          return A.make_enemy({ x: rd, y: 0 });
+        })
+        ];
+      }
+      else
+      {
+        finalActors = livingActors;
+      }
+
       // Create a new world with the living actors and the new ones
-      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, [...livingActors, ...w.added]);
+      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, [...finalActors, ...w.added]);
 
       return worldWithUpdatedActors;
     },
 
 
     // Transmit function: sends messages to all actors
-    transmit: (messages: A.message[]) => {
+    transmit: (messages: A.message[] , type : A.actorType) => {
       messages.forEach((m: A.message) => {
         if (m.key === "tick") {
           throw new Error("world.transmit called with a 'tick' in the messages");
         }
         w.actors.forEach((actor: A.actor) => {
-          actor.send(m); // Each actor receives the message
+          if (actor.type === type)
+            actor.send(m); // Each actor receives the message
         });
       });
     },
