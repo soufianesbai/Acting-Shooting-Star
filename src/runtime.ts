@@ -160,7 +160,9 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
           break;
 
         case A.actorType.SHIELD:
-          // To be done
+          otherActor.send({ key: "collide", params: [] });
+          const shield=A.make_shield_for_player({x: playerActor.location.x, y: playerActor.location.y + 1});
+          playerActor.create(shield);
           break;
 
         default:
