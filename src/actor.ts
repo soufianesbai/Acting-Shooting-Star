@@ -157,6 +157,7 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
         const bullet = make_bullet(bulletPos, { x: 0, y: 1 });
         return bullet;
     }
+    
     const placeShield = (a: actor): actor => {
         const shieldPos = { x: a.location.x, y: a.location.y + 1 };
         const shield = make_shield(shieldPos);
