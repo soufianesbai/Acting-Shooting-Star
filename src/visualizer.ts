@@ -21,19 +21,23 @@ let time = 0
 let hits = 0
 let level = 0
 
-function printBorder() {
-    terminal.moveTo(1, 1).white('╔' + '═'.repeat(GRID_WIDTH - 1) + '╗');
-    for (let i = 2; i <= GRID_HEIGHT; i++) {
-        terminal.moveTo(1, i).white('║');
-        terminal.moveTo(GRID_WIDTH + 1, i).white('║');
-    }
-    terminal.moveTo(1, GRID_HEIGHT + 1).white('╚' + '═'.repeat(GRID_WIDTH - 1) + '╝');
-}
+const generateBorder = (width: number, height: number): string =>
+    [
+        `╔${'═'.repeat(width - 1)}╗`, // Ligne du haut
+        ...Array.from({ length: height - 1 }, () => `║${' '.repeat(width - 1)}║`), // Lignes du milieu
+        `╚${'═'.repeat(width - 1)}╝` // Ligne du bas
+    ].join('\n');
+
+const printBorder = (width: number, height: number): void => {
+    terminal.moveTo(1, 1).white(generateBorder(width, height));
+};
+
 
 // Function to render world efficiently (without flickering)
 function renderWorld(world: W.world) {
     terminal.clear();
-    printBorder();
+    printBorder(GRID_WIDTH, GRID_HEIGHT);
+
 
     // Affichage du joueur
     terminal.moveTo(world.player.location.x, world.player.location.y).green('🚀');
@@ -49,7 +53,7 @@ function renderWorld(world: W.world) {
         }else if (actor.type === A.actorType.SHIELD){
             terminal.moveTo(actor.location.x, actor.location.y).red('🛡️');
         }else if (actor.type === A.actorType.SHOOTER){
-          terminal.moveTo(actor.location.x, actor.location.y).red('🍆');
+          terminal.moveTo(actor.location.x, actor.location.y).red('👾');
         }
     });
 
