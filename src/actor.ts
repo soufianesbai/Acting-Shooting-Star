@@ -154,7 +154,7 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
 
     const enemy_shoot = (a : actor): actor => {
         const bulletPos = { x: a.location.x , y: a.location.y+1};
-        const bullet = make_bullet(bulletPos, { x: 0, y: 1 });
+        const bullet = make_bullet(bulletPos, { x: 0, y: 2 });
         return bullet;
     }
     
@@ -246,18 +246,12 @@ function make_enemy(p: position): actor {
 }
 
 function make_shooter_enemy(p:position): actor {
-    const bullet = make_actor(p , null , 3 , {x:0 , y:0.6} , actorType.ENEMY)
-    return bullet;
+    const shooter = make_actor(p , null , 3 , {x:0 , y:0.4} , actorType.SHOOTER)
+    return shooter;
 }
 
 function make_bullet(p: position, velocity: velocity): actor {
     const bullet = make_actor(p, null, 1, velocity,actorType.BULLET);    
-    return bullet;
-}
-
-function enemy_shoot(p:position)
-{
-    const bullet = make_actor(position_add(p , {x:0 , y:1}), null, 1, {x: 0 , y: 1}, actorType.BULLET);
     return bullet;
 }
 
