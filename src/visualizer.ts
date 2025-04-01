@@ -1,222 +1,184 @@
+
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const terminalKit = require('terminal-kit');
 const terminal = terminalKit.terminal;
 
 import * as A from '../src/actor.js';
-import * as W from '../src/runtime.js'; 
+import * as W from '../src/runtime.js';
+import { send } from 'process';
 
-const GRID_WIDTH = 50;
-const GRID_HEIGHT = 20;
-const PLAYER_Y_POSITION = GRID_HEIGHT - 2; // Fixed player position at the bottom of the screen
+const GRID_WIDTH = 60;
+const GRID_HEIGHT = 30;
 
 terminal.clear();
 terminal.grabInput(true);
 
-// Create player with fixed position at the bottom of the screen
-const player = A.make_actor(
-  { x: Math.floor(GRID_WIDTH / 2), y: PLAYER_Y_POSITION }, 
-  null, 
-  10, 
-  { x: 0, y: 0 }, 
-  A.actorType.PLAYER
-);
-
-// Initialize world with player
+const player = A.make_player({ x: Math.floor(GRID_WIDTH / 2), y: GRID_HEIGHT });
 let world = W.make_world(player, []);
 
-// Function to create a row of enemies at the top of the screen
-function createEnemyRow(y: number, count: number) {
-  const enemies = [];
-  const spacing = Math.floor(GRID_WIDTH / (count + 1));
-  
-  for (let i = 1; i <= count; i++) {
-    const enemy = A.make_actor(
-      { x: i * spacing, y }, 
-      null, 
-      2, // Health points
-      { x: 0, y: 0.2 }, // Slow downward speed
-      A.actorType.ENEMY
-    );
-    enemies.push(enemy);
-  }
-  
-  return enemies;
+let score = 0;
+let oldHealth = 10;
+let time = 0        
+let hits=0  
+let level=0
+
+function printBorder() {
+    terminal.moveTo(1, 1).white('╔' + '═'.repeat(GRID_WIDTH-1) + '╗');
+    for (let i = 2; i <= GRID_HEIGHT; i++) {
+        terminal.moveTo(1, i).white('║'); 
+        terminal.moveTo(GRID_WIDTH + 1, i).white('║'); 
+    }
+    terminal.moveTo(1, GRID_HEIGHT + 1).white('╚' + '═'.repeat(GRID_WIDTH-1) + '╝');
 }
 
-// Add multiple rows of enemies at the start of the game
-function initializeEnemies() {
-  // Create 3 rows of enemies
-  const row1 = createEnemyRow(1, 5);
-  const row2 = createEnemyRow(3, 7);
-  const row3 = createEnemyRow(5, 4);
-  
-  // Add enemies to the world
-  row1.concat(row2, row3).forEach(enemy => {
-    world.include([enemy]);
-  });
-}
-
-// Function to render the world
+// Function to render world efficiently (without flickering)
 function renderWorld(world: W.world) {
-  terminal.clear();
-  
-  // Draw the game frame
-  for (let x = 0; x <= GRID_WIDTH + 1; x++) {
-    terminal.moveTo(x, 0).bgWhite().white(' ');
-    terminal.moveTo(x, GRID_HEIGHT + 1).bgWhite().white(' ');
-  }
-  for (let y = 0; y <= GRID_HEIGHT + 1; y++) {
-    terminal.moveTo(0, y).bgWhite().white(' ');
-    terminal.moveTo(GRID_WIDTH + 1, y).bgWhite().white(' ');
-  }
-  
-  // Draw the player
-  terminal.moveTo(world.player.location.x + 1, world.player.location.y + 1).bgBlue().white(' P ');
-  
-  // Draw the actors (enemies, bullets, etc.)
-  for (const actor of world.actors) {
-    let color = 'green';
-    let symbol = 'A';
+    terminal.clear();
+    printBorder();
     
-    if (actor.type === A.actorType.ENEMY) {
-      color = 'red';
-      symbol = 'E';
-    } else if (actor.type === A.actorType.BULLET) {
-      color = 'yellow';
-      symbol = '*';
+    // Affichage du joueur
+    terminal.moveTo(world.player.location.x, world.player.location.y).green('🚀');
+    
+    // Affichage des ennemis
+    world.actors.forEach(actor => {
+        if (actor.type === A.actorType.ENEMY){
+            terminal.moveTo(actor.location.x, actor.location.y).red('🪨');
+        }else if (actor.type === A.actorType.BULLET){
+            terminal.moveTo(actor.location.x, actor.location.y).white("'");
+        }
+    });
+
+    if (score > 1000) {level=3}
+    else if (score > 500) {level=2}
+    else if (score > 200) {level=1}
+
+    let healthDisplayer = (world.player.health<10)? (`${world.player.health} `):`${world.player.health}`;
+    if (oldHealth!== world.player.health){
+        hits++;//+=oldhealth-world.player.health ???
+        time = 10;
+        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
+    }
+    else if (time>0){
+        time --;
+        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x ${hits}\x1b[0m`;
+    }
+    else{
+        hits = 0;
+        healthDisplayer += ' ';
     }
     
-    terminal.moveTo(actor.location.x + 1, actor.location.y + 1)[`bg${color.charAt(0).toUpperCase() + color.slice(1)}`]().white(` ${symbol} `);
-  }
-  
-  // Draw the empty grid
-  for (let y = 1; y <= GRID_HEIGHT; y++) {
-    for (let x = 1; x <= GRID_WIDTH; x++) {
-      const isPlayer = world.player.location.x === x && world.player.location.y === y;
-      const actor = world.actors.find((a: A.actor) => a.location.x === x && a.location.y === y);
-      
-      if (!isPlayer && !actor) {
-        terminal.moveTo(x + 1, y).bgBlack().white(' ');
-      }
-    }
-  }
-  
-  // Display game information
-  terminal.moveTo(GRID_WIDTH + 4, 2).white('--- SPACE INVADERS ---');
-  terminal.moveTo(GRID_WIDTH + 4, 4).white(`Remaining enemies: ${world.actors.filter(a => a.type === A.actorType.ENEMY).length}`);
-  terminal.moveTo(GRID_WIDTH + 4, 5).white(`Player's health points: ${world.player.health}`);
-  terminal.moveTo(GRID_WIDTH + 4, 7).white('Controls:');
-  terminal.moveTo(GRID_WIDTH + 4, 8).white('← → : Move player');
-  terminal.moveTo(GRID_WIDTH + 4, 9).white('SPACE : Shoot');
-  terminal.moveTo(GRID_WIDTH + 4, 10).white('E : Add an enemy');
-  terminal.moveTo(GRID_WIDTH + 4, 11).white('T : Send a tick');
-  terminal.moveTo(GRID_WIDTH + 4, 12).white('CTRL+C : Quit');
+    oldHealth = world.player.health;
+    // output += `\x1b[37m\nHealth: ${healthDisplayer}\n`; // White text for health
+    // output += `\x1b[37m\nScore (Time survived): ${Math.floor(score)}s\n`; // White text for health
+    // output += 'Use ← → to move | Press T to advance time | Press C to create an actor\n';
+    // output += 'Press SPACE to shoot | Press F to freeze enemies\n';
+    // output += 'Press CTRL+C to quit\n';
+    // terminal(output);
+    terminal.moveTo(1, GRID_HEIGHT + 2).green('╔══════════════════════════════╗');
+    terminal.moveTo(1, GRID_HEIGHT + 3).green('║  Use ← → to move             ║');
+    terminal.moveTo(1, GRID_HEIGHT + 4).green('║  SPACE to shoot              ║');
+    terminal.moveTo(1, GRID_HEIGHT + 5).green('║  F to freeze enemies         ║');
+    terminal.moveTo(1, GRID_HEIGHT + 6).green('║  Q to quit                   ║');
+    terminal.moveTo(1, GRID_HEIGHT + 7).green('╚══════════════════════════════╝');
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 2).red('╔═════════════════╗');  
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}`); 
+    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 3).red('║');  
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 4).red(`║  level: ${level}`); 
+    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 4).red('║'); 
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 5).red('║                 ║'); 
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 6).red(`║  Score: ${Math.floor(score)}`); 
+    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 6).red('║');   
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 7).red('╚═════════════════╝');  
 }
+
+//print a boarder of the game
 
 // Handle keyboard input
-terminal.on('key', (name: string, matches: string[], data: any) => {
-  if (name === 'CTRL_C') {
-    terminal.grabInput(false);
-    terminal.clear();
-    terminal.moveTo(1, 1).white('Thanks for playing!');
-    process.exit();
-  }
-  
-  // Horizontal player movement only
-  if (name === 'LEFT') {
-    world.player = world.player.send({ key: 'move', params: [{ x: -1, y: 0 }] }) || world.player;
-  } else if (name === 'RIGHT') {
-    world.player = world.player.send({ key: 'move', params: [{ x: 1, y: 0 }] }) || world.player;
-  } else if (name === 'SPACE') {
-    // Shoot a bullet
-    world.player = world.player.send({ key: 'shoot', params: [] }) || world.player;
-  } else if (name === 'E' || name === 'e') {
-    // Add a random enemy
-    const randomX = Math.floor(Math.random() * GRID_WIDTH) + 1;
-    const enemy = A.make_actor({ x: randomX, y: 1 }, null, 2, { x: 0, y: 0.2 }, A.actorType.ENEMY);
-    world.include([enemy]);
-  } else if (name === 'T' || name === 't') {
-    // Manually advance time
-    world = world.tick();
-  }
-  
-  renderWorld(world);
+terminal.on('key', (name: string) => {
+    if (name === 'CTRL_C' || name === 'q') {
+        terminal.grabInput(false);
+        terminal.clear();
+        terminal.red.bold('\nGAME OVER !\n\n');
+        process.exit();
+    }
+
+    // if (name === 'UP') world.player.send({ key: 'move', params: [0, -1] });
+    // if (name === 'DOWN') world.player.send({ key: 'move', params: [0, 1] });
+    if (name === 'LEFT') world.player.send({ key: 'move', params: [-1, 0] });
+    if (name === 'RIGHT') world.player.send({ key: 'move', params: [1, 0] });
+    if (name === 'T' || name === 't') world = world.tick();
+    if (name === 'C' || name === 'c') {
+        const randomX = world.player.location.x;
+        const randomY = Math.floor(GRID_HEIGHT - 1);
+        const newActor = A.make_enemy({ x: randomX, y: randomY });
+        world.include([newActor]);
+    }
+    if (name === 'F' || name === 'f') {
+        world.player.contact({key:"freeze",params:[]},world.actors);
+    }
+    if (name === 'SPACE' || name === ' '){
+        world.player.send({key:"shoot",params:[]});
+    }
 });
 
-// Function to constrain actors to the grid
+// Constrain player movement inside the grid
 function constrainToGrid(world: W.world): W.world {
-  // Limit player to horizontal axis at the bottom of the screen
-  const player = world.player;
-  player.location.x = Math.max(1, Math.min(GRID_WIDTH, player.location.x));
-  player.location.y = PLAYER_Y_POSITION; // Force player Y position
-  
-  // Handle other actors
-  world.actors = world.actors.filter((actor: A.actor) => {
-    // Remove actors that go outside the grid
-    if (
-      actor.location.x < 1 || 
-      actor.location.x > GRID_WIDTH || 
-      actor.location.y < 1 || 
-      actor.location.y > GRID_HEIGHT
-    ) {
-      // Remove bullets and enemies that go off screen
-      return false;
-    }
-    
-    // If the actor is an enemy that has reached the player's level
-    if (actor.type === A.actorType.ENEMY && actor.location.y >= PLAYER_Y_POSITION) {
-      // Reduce player's health
-      world.player = world.player.send({ key: 'collide', params: [] }) || world.player;
-      return false; // Remove the enemy
-    }
-    
-    return true;
-  });
-  
-  return world;
+    world.actors.forEach((actor: A.actor) => {
+        if (actor.location.y <= 2 && actor.type === A.actorType.BULLET) actor.health = 0;
+        if (actor.location.y >= GRID_HEIGHT) actor.health = 0;
+        actor.location.x = Math.max(2, Math.min(actor.location.x, GRID_WIDTH-1));
+    });
+    world.player.location.x = Math.max(2, Math.min(world.player.location.x, GRID_WIDTH - 1));
+    return world;
 }
 
-// Check if the game is over
-function isGameOver(world: W.world): boolean {
-  return world.player.health <= 0;
+//generates an enemy at the top of the grid with an x close to the player 
+function generateEnemy(world: W.world){
+
+    const X = world.player.location.x + Math.floor(Math.random() * 11) - 5;  
+    const Y = Math.floor(2);
+    const newActor = A.make_enemy({ x: X , y: Y });
+    world.include([newActor]);
+
+}  
+
+let enemySpawnRate = 1500; // Temps initial entre les spawns 
+//Boucle pour générer les ennemies selon la difficultés avec au plus 10 ennemies au meme tamps
+function spawnEnemies() {
+    setTimeout(() => {
+         // Ne compter que les ennemis (exclure les balles)
+         const enemyCount = world.actors.filter(actor => actor.type === A.actorType.ENEMY).length;
+
+         if (enemyCount < 10) {  // Max 10 ennemis simultanés
+            generateEnemy(world);
+         }
+
+        // Réduire progressivement le temps de spawn pour augmenter la difficulté
+        if (score > 200) enemySpawnRate = 1000;
+        if (score > 500) enemySpawnRate = 700;
+        if (score > 1000) enemySpawnRate = 500;
+
+        spawnEnemies(); // Relancer la boucle de spawn
+    }, enemySpawnRate);
 }
 
-// Function to display game over screen
-function showGameOver() {
-  terminal.clear();
-  terminal.moveTo(Math.floor(GRID_WIDTH / 2) - 5, Math.floor(GRID_HEIGHT / 2)).white('GAME OVER');
-  terminal.moveTo(Math.floor(GRID_WIDTH / 2) - 10, Math.floor(GRID_HEIGHT / 2) + 2).white('Press CTRL+C to quit');
-}
-
-// Main game loop
 function gameLoop() {
-  if (isGameOver(world)) {
-    showGameOver();
-    return;
-  }
-  
-  world = constrainToGrid(world);
-  renderWorld(world);
-  world = world.tick(); // Automatically advance time
-  
-  // Random enemy addition
-  if (Math.random() < 0.01 && world.actors.filter(a => a.type === A.actorType.ENEMY).length < 20) {
-    const randomX = Math.floor(Math.random() * GRID_WIDTH) + 1;
-    const enemy = A.make_actor({ x: randomX, y: 1 }, null, 2, { x: 0, y: 0.2 }, A.actorType.ENEMY);
-    world.include([enemy]);
-  }
-  
-  // Random enemy shooting
-  world.actors.forEach(actor => {
-    if (actor.type === A.actorType.ENEMY && Math.random() < 0.01) {
-      actor.send({ key: 'shoot', params: [] });
+    world = world.tick();
+    score+=0.5; 
+    world = constrainToGrid(world);
+    renderWorld(world);
+    if (world.player.isDead) {
+        terminal.grabInput(false);
+        terminal.clear();
+        terminal.red.bold(`\nGAME OVER !\n`);
+        terminal.green.bold(`Your score : ${score}s\n\n`);
+        process.exit();
     }
-  });
-  
-  setTimeout(gameLoop, 200); // Game speed
+
+    setTimeout(gameLoop, 50); 
 }
 
-// Initialize enemies and start the game
-initializeEnemies();
+// Start the game loop
 gameLoop();
+spawnEnemies();
