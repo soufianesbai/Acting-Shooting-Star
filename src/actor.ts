@@ -12,7 +12,7 @@ enum actorType {
     PLAYER = 'Player',
     ENEMY = 'Enemy',
     BULLET = 'Bullet',
-    MAGIC_PORTION = 'Magic Portion',
+    POWER_UP = 'Power up',
     SHIELD = "Shield",
     ANY = 'Any'
 }
@@ -226,12 +226,11 @@ function make_bullet(p: position, velocity: velocity): actor {
     return bullet;
 }
 
-function make_magic_portion(p: position, velocity: velocity): actor {
-    const magicPortion = make_actor(p, null, 1, velocity,actorType.MAGIC_PORTION);
-    return magicPortion;
+function make_power_up(p: position, velocity: velocity): actor {
+    const POWERUP = make_actor(p, null, 1, velocity,actorType.POWER_UP);
+    return POWERUP;
 }
 
-// Define a shield actor
 function make_shield(p: position): actor {
     return make_actor(p, null, 5, { x: 0, y: 0 }, actorType.SHIELD);
 }
@@ -253,5 +252,7 @@ export {
     make_bullet,
     make_enemy,
     make_player,
-    paramToPosition
+    paramToPosition,
+    make_shield,
+    make_power_up,
 };

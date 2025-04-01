@@ -34,15 +34,9 @@ function make_world(player: A.actor, actors: A.actor[]): world {
 
       livingActors = [...livingActors, ...w.added]
       // First, detect collisions between actors
-      const collisions = detectCollisions([...livingActors, updatedPlayer]);
-
-      // Process all collisions by sending 'collide' messages to both actors involved
-      collisions.forEach(([a1, a2]) => {
-        a1.send({ key: "collide", params: [] });
-        a2.send({ key: "collide", params: [] });
-      });
+      handleCollisions(updatedPlayer, livingActors);
+      
       // Filter out dead actors
-
       livingActors.forEach((a => {
         a.send({ key: "move", params: [a.velocity.x, a.velocity.y] });
       }));
@@ -136,11 +130,47 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
   // First, detect collisions between actors
   const collisions = detectCollisions([...actors, player]);
 
-  // Process all collisions by sending 'collide' messages to both actors involved
+  // Process all collisions
   collisions.forEach(([a1, a2]) => {
-    if (a1.type )
-    a1.send({ key: "collide", params: [] });
-    a2.send({ key: "collide", params: [] });
+    // Determine which actor is the player (if any)
+    const playerActor = a1.type === A.actorType.PLAYER ? a1 :
+      a2.type === A.actorType.PLAYER ? a2 : null;
+
+    // Determine the other actor
+    const otherActor = playerActor === a1 ? a2 : a1;
+
+    if (playerActor) {
+      // Handle player collisions with different types
+      switch (otherActor.type) {
+        case A.actorType.BULLET:
+          // Send collide to both
+          playerActor.send({ key: "collide", params: [] });
+          otherActor.send({ key: "collide", params: [] });
+          break;
+        case A.actorType.ENEMY:
+          // Send collide to both
+          playerActor.send({ key: "collide", params: [] });
+          otherActor.send({ key: "collide", params: [] });
+          break;
+
+        case A.actorType.POWER_UP:
+          // Send collide to power up (to remove it) and heal to player
+          otherActor.send({ key: "collide", params: [] });
+          playerActor.send({ key: "heal", params: [1] }); // heal by 1
+          break;
+
+        case A.actorType.SHIELD:
+          // To be done
+          break;
+
+        default:
+          // Default case - no special handling
+          break;
+      }
+    } else if (![a1.type, a2.type].includes(A.actorType.POWER_UP)) {
+      a1.send({ key: "collide", params: [] });
+      a2.send({ key: "collide", params: [] });
+    }
   });
 }
 
