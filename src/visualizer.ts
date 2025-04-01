@@ -44,6 +44,10 @@ function renderWorld(world: W.world) {
             terminal.moveTo(actor.location.x, actor.location.y).red('🪨');
         } else if (actor.type === A.actorType.BULLET) {
             terminal.moveTo(actor.location.x, actor.location.y).white("'");
+        }else if (actor.type === A.actorType.POWER_UP){
+            terminal.moveTo(actor.location.x, actor.location.y).blue('🧪');
+        }else if (actor.type === A.actorType.SHIELD){
+            terminal.moveTo(actor.location.x, actor.location.y).red('🛡️');
         }
     });
 
@@ -140,6 +144,19 @@ function generateEnemy(world: W.world) {
     world.include([newActor]);
 
 }
+//generates magic portion at the top of the grid with an x close to the player 
+function generate_power_up_and_shield(world: W.world) {
+
+    // const X = world.player.location.x + Math.floor(Math.random() * 11) - 5;
+    // const Y = Math.floor(2);
+    // const newActor = A.make_power_up({ x: X, y: Y });
+    // world.include([newActor]);
+    const X = world.player.location.x + Math.floor(Math.random() * 11) - 5;
+    const Y = Math.floor(2);
+    const newActor_2 = A.make_shield({ x: X, y: Y });
+    world.include([newActor_2]);
+
+}
 
 let enemySpawnRate = 1500; // Temps initial entre les spawns 
 //Boucle pour générer les ennemies selon la difficultés avec au plus 10 ennemies au meme tamps
@@ -161,6 +178,20 @@ function spawnEnemies() {
     }, enemySpawnRate);
 }
 
+function spawn_power_up_and_shield(){
+    setTimeout(() => {  
+        // Ne compter que les ennemis (exclure les balles)
+        const powerUpCount = world.actors.filter(actor => actor.type === A.actorType.POWER_UP).length;
+        const shieldCount = world.actors.filter(actor => actor.type === A.actorType.SHIELD).length;
+
+        if (powerUpCount < 1 && shieldCount < 1) {  // Max 1 power-up et 1 shield simultanés
+            generate_power_up_and_shield(world);
+        }
+
+        spawn_power_up_and_shield(); // Relancer la boucle de spawn
+    }, 5000); 
+}
+
 function gameLoop() {
     world = world.tick();
     score += 0.5;
@@ -180,3 +211,4 @@ function gameLoop() {
 // Start the game loop
 gameLoop();
 spawnEnemies();
+spawn_power_up_and_shield(); 

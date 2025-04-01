@@ -226,8 +226,8 @@ function make_bullet(p: position, velocity: velocity): actor {
     return bullet;
 }
 
-function make_power_up(p: position, velocity: velocity): actor {
-    const POWERUP = make_actor(p, null, 1, velocity,actorType.POWER_UP);
+function make_power_up(p: position): actor {
+    const POWERUP = make_actor(p, null, 1, { x: 0, y: 0.4 },actorType.POWER_UP);
     return POWERUP;
 }
 
