@@ -11,6 +11,7 @@ type message = { key: string; params: any[] };
 enum actorType {
     PLAYER = 'Player',
     ENEMY = 'Enemy',
+    SHOOTER = 'Shooter',
     BULLET = 'Bullet',
     ANY = 'Any'
 }
@@ -149,9 +150,18 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
         return a;
     };
 
+    const enemy_shoot = (a : actor): actor => {
+        const bulletPos = { x: a.location.x , y: a.location.y+1};
+        const bullet = make_bullet(bulletPos, { x: 0, y: 1 });
+        return bullet;
+    }
+
     // Assign actions to the actor
     a.actions.freeze = freeze;
-    a.actions.shoot = shoot;
+    if (a.type === actorType.SHOOTER)
+        a.actions.shoot = enemy_shoot;
+    else
+        a.actions.shoot = shoot;
     a.actions.move = move;
     a.actions.collide = collide;
     a.actions.heal = heal;
@@ -183,7 +193,7 @@ function make_player(p: position): actor {
 }
 
 function make_enemy(p: position): actor {
-    const enemy = make_actor(p, null, 3, { x: 0, y: 0.4 }, actorType.ENEMY);
+    const enemy = make_actor(p, null, 3, { x: 0, y: 0.3 }, actorType.ENEMY);
 
     // Optional features to be taken into consideration after testing the initial version
     // enemy.actions.randomMove = (a: actor): actor => {
@@ -211,8 +221,19 @@ function make_enemy(p: position): actor {
     return enemy;
 }
 
+function make_shooter_enemy(p:position): actor {
+    const bullet = make_actor(p , null , 3 , {x:0 , y:0.6} , actorType.ENEMY)
+    return bullet;
+}
+
 function make_bullet(p: position, velocity: velocity): actor {
     const bullet = make_actor(p, null, 1, velocity, actorType.BULLET);
+    return bullet;
+}
+
+function enemy_shoot(p:position)
+{
+    const bullet = make_actor(position_add(p , {x:0 , y:1}), null, 1, {x: 0 , y: 1}, actorType.BULLET);
     return bullet;
 }
 

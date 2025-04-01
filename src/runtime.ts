@@ -47,6 +47,14 @@ function make_world(player: A.actor, actors: A.actor[]): world {
         a.send({key:"move",params:[a.velocity.x,a.velocity.y]});
       }));
 
+      livingActors.forEach((a => {
+        if (a.type === A.actorType.SHOOTER)
+        {
+          const bull = a.actions.shoot(a);
+          a.create(bull);
+        }
+      }))
+
       // Create a new world with the living actors and the new ones
       const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player,livingActors);
 

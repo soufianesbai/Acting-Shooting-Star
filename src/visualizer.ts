@@ -165,7 +165,7 @@ function spawnEnemies() {
 
 function gameLoop() {
     world = world.tick();
-    score+=0.5; 
+    score+=0.4; 
     world = constrainToGrid(world);
     renderWorld(world);
     if (world.player.isDead) {
