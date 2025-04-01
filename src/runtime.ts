@@ -2,6 +2,8 @@ import * as A from '#src/actor.js';
 
 type world = {
   player: A.actor;
+  // enemies: A.actor[] // List of enemies in the world
+  // bullets: A.actor[] // List of bullets in the world
   actors: A.actor[]; // List of active actors in the world
   tick: () => world;  // Updates the world and returns a new updated version
   transmit: (messages: A.message[]) => void; // Sends a list of messages to all actors
