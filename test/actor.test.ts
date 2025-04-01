@@ -230,4 +230,23 @@ describe('Actor Tests', () => {
     expect(actor.isDead).toBe(true);
     expect(actor.health).toBe(-5);
   });
+
+  test("Compte correctement les acteurs du type donné", () => {
+        const actors: A.actor[] = [
+            A.make_player({ x: 0, y: 0 }),
+            A.make_enemy({ x: 1, y: 0 }),
+            A.make_enemy({ x: 2, y: 0 }),
+            A.make_bullet({ x: 2, y: 0 } , { x: 2, y: 0 }),
+        ];
+    
+        expect(A.count_type(actors, A.actorType.ENEMY)).toBe(2);
+        expect(A.count_type(actors, A.actorType.PLAYER)).toBe(1);
+        expect(A.count_type(actors, A.actorType.BULLET)).toBe(1);
+        expect(A.count_type(actors, A.actorType.ANY)).toBe(0); // Cas où il n'y a aucun acteur du type
+    });
+    
+    test("Retourne 0 pour une liste vide", () => {
+        expect(A.count_type([], A.actorType.ENEMY)).toBe(0);
+    });
+    
 });
