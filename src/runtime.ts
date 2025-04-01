@@ -21,7 +21,7 @@ function make_world(player: A.actor, actors: A.actor[]): world {
     // Modified tick function to include collision handling
     tick: (): world => {
       let updatedPlayer = w.player.send({ key: "tick", params: [] });
-      if (updatedPlayer===undefined) 
+      if (updatedPlayer === undefined)
         throw new Error("Player died");
 
       // Update all actors by sending them the "tick" message
@@ -32,19 +32,13 @@ function make_world(player: A.actor, actors: A.actor[]): world {
 
       let livingActors = updatedActors.filter(actor => !actor.isDead);
 
-      livingActors=[...livingActors,...w.added]
+      livingActors = [...livingActors, ...w.added]
       // First, detect collisions between actors
-      const collisions = detectCollisions([...livingActors,updatedPlayer]);
+      handleCollisions(updatedPlayer, livingActors);
       
-      // Process all collisions by sending 'collide' messages to both actors involved
-      collisions.forEach(([a1, a2]) => {
-        a1.send({ key: "collide", params: [] });
-        a2.send({ key: "collide", params: [] });
-      });      
       // Filter out dead actors
-      
-      livingActors.forEach((a =>{
-        a.send({key:"move",params:[a.velocity.x,a.velocity.y]});
+      livingActors.forEach((a => {
+        a.send({ key: "move", params: [a.velocity.x, a.velocity.y] });
       }));
 
       livingActors.forEach((a => {
@@ -56,7 +50,7 @@ function make_world(player: A.actor, actors: A.actor[]): world {
       }))
 
       // Create a new world with the living actors and the new ones
-      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player,livingActors);
+      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors);
 
       return worldWithUpdatedActors;
     },
@@ -83,7 +77,7 @@ function make_world(player: A.actor, actors: A.actor[]): world {
 
       // Create a copy of each actor before adding them to avoid unwanted modifications
       const newActorswithCreate = newActors.map((actor: A.actor) => {
-        const copy = A.make_actor(actor.location, actor.oldVersion,actor.health,actor.velocity,actor.type); // Create a copy of the actor
+        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.velocity, actor.type); // Create a copy of the actor
         copy.create = (b: A.actor) => w.include([b]);  // Ensures the copied actor can create new actors
         return copy;
       });
@@ -116,29 +110,78 @@ function detectCollisions(actors: A.actor[]): [A.actor, A.actor][] {
   const areColliding = ([a1, a2]: [A.actor, A.actor]): boolean =>
     a1.location.x === a2.location.x && a1.location.y === a2.location.y;
 
-  const haveCollided = ([a1, a2]: [A.actor, A.actor]): boolean =>{
-    if(a1.oldVersion === null || a2.oldVersion ===null || a1.type===a2.type){
+  const haveCollided = ([a1, a2]: [A.actor, A.actor]): boolean => {
+    if (a1.oldVersion === null || a2.oldVersion === null || a1.type === a2.type) {
       return false;
     }
-    if((a1.location.x===a2.location.x) && 
-      ((a1.oldVersion.location.y < a2.oldVersion.location.y && a1.location.y > a2.location.y)||
-      (a1.oldVersion.location.y > a2.oldVersion.location.y && a1.location.y < a2.location.y))){
+    if ((a1.location.x === a2.location.x) &&
+      ((a1.oldVersion.location.y < a2.oldVersion.location.y && a1.location.y > a2.location.y) ||
+        (a1.oldVersion.location.y > a2.oldVersion.location.y && a1.location.y < a2.location.y))) {
       return true;
     }
-    if((a1.location.y===a2.location.y) && 
-      ((a1.oldVersion.location.x < a2.oldVersion.location.x && a1.location.x > a2.location.x)||
-      (a1.oldVersion.location.x > a2.oldVersion.location.x && a1.location.x < a2.location.x))){
+    if ((a1.location.y === a2.location.y) &&
+      ((a1.oldVersion.location.x < a2.oldVersion.location.x && a1.location.x > a2.location.x) ||
+        (a1.oldVersion.location.x > a2.oldVersion.location.x && a1.location.x < a2.location.x))) {
       return true;
     }
     return false;
   }
 
-  const collision = ([a1, a2]: [A.actor, A.actor]): boolean => 
-    haveCollided([a1,a2]) || areColliding([a1, a2]);
+  const collision = ([a1, a2]: [A.actor, A.actor]): boolean =>
+    haveCollided([a1, a2]) || areColliding([a1, a2]);
 
   // Return the final collisions
-
   return generatePairs(actors).filter(collision);
+}
+
+function handleCollisions(player: A.actor, actors: A.actor[]) {
+  // First, detect collisions between actors
+  const collisions = detectCollisions([...actors, player]);
+
+  // Process all collisions
+  collisions.forEach(([a1, a2]) => {
+    // Determine which actor is the player (if any)
+    const playerActor = a1.type === A.actorType.PLAYER ? a1 :
+      a2.type === A.actorType.PLAYER ? a2 : null;
+
+    // Determine the other actor
+    const otherActor = playerActor === a1 ? a2 : a1;
+
+    if (playerActor) {
+      // Handle player collisions with different types
+      switch (otherActor.type) {
+        case A.actorType.BULLET:
+          // Send collide to both
+          playerActor.send({ key: "collide", params: [] });
+          otherActor.send({ key: "collide", params: [] });
+          break;
+        case A.actorType.ENEMY:
+          // Send collide to both
+          playerActor.send({ key: "collide", params: [] });
+          otherActor.send({ key: "collide", params: [] });
+          break;
+
+        case A.actorType.POWER_UP:
+          // Send collide to power up (to remove it) and heal to player
+          otherActor.send({ key: "collide", params: [] });
+          playerActor.send({ key: "heal", params: [1] }); // heal by 1
+          break;
+
+        case A.actorType.SHIELD:
+          otherActor.send({ key: "collide", params: [] });
+          const shield=A.make_shield_for_player({x: playerActor.location.x, y: playerActor.location.y + 1});
+          playerActor.create(shield);
+          break;
+
+        default:
+          // Default case - no special handling
+          break;
+      }
+    } else if (![a1.type, a2.type].includes(A.actorType.POWER_UP)) {
+      a1.send({ key: "collide", params: [] });
+      a2.send({ key: "collide", params: [] });
+    }
+  });
 }
 
 export {
