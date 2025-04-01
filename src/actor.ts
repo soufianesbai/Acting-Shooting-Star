@@ -13,6 +13,7 @@ enum actorType {
     ENEMY = 'Enemy',
     BULLET = 'Bullet',
     MAGIC_PORTION = 'Magic Portion',
+    SHIELD = "Shield",
     ANY = 'Any'
 }
 
@@ -28,7 +29,7 @@ type actor = {
     health: number; // Health points of the actor
     isDead?: boolean; // Indicates if actor should be removed
     type: actorType; // Actor's type
-    contact:(message: message,actors: actor[]) => void; //send message to actors 
+    contact: (message: message, actors: actor[]) => void; // Send message to actors 
 };
 
 // Adds two positions together and returns the result
@@ -128,7 +129,7 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
 
     // Heal function: increases the actor's health
     const heal = (a: actor, amount: number): actor => {
-        const newHealth = Math.min(a.health + amount, 10); // Cap health at 10
+        const newHealth = a.health + 1;
         return make_actor(a.location, a.oldVersion, newHealth, a.velocity, a.type); // Return healed actor
     };
 
@@ -149,13 +150,21 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
 
         return a;
     };
-    
+
+    const placeShield = (a: actor): actor => {
+        const shieldPos = { x: a.location.x, y: a.location.y + 1 };
+        const shield = make_shield(shieldPos);
+        a.create(shield);
+        return a;
+    };
+
     // Assign actions to the actor
     a.actions.freeze = freeze;
     a.actions.shoot = shoot;
     a.actions.move = move;
     a.actions.collide = collide;
     a.actions.heal = heal;
+    a.actions.placeShield = placeShield;
     return a;
 }
 
@@ -222,8 +231,13 @@ function make_magic_portion(p: position, velocity: velocity): actor {
     return magicPortion;
 }
 
-function count_type(actors : actor[] , type: actorType){
-    const newFromType : actor[] = actors.filter((x) => x.type === type);
+// Define a shield actor
+function make_shield(p: position): actor {
+    return make_actor(p, null, 5, { x: 0, y: 0 }, actorType.SHIELD);
+}
+
+function count_type(actors: actor[], type: actorType) {
+    const newFromType: actor[] = actors.filter((x) => x.type === type);
     return newFromType.length;
 }
 

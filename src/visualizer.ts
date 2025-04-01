@@ -1,4 +1,3 @@
-
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const terminalKit = require('terminal-kit');
@@ -6,7 +5,6 @@ const terminal = terminalKit.terminal;
 
 import * as A from '../src/actor.js';
 import * as W from '../src/runtime.js';
-import { send } from 'process';
 
 const GRID_WIDTH = 60;
 const GRID_HEIGHT = 30;
@@ -19,55 +17,55 @@ let world = W.make_world(player, []);
 
 let score = 0;
 let oldHealth = 10;
-let time = 0        
-let hits=0  
-let level=0
+let time = 0
+let hits = 0
+let level = 0
 
 function printBorder() {
-    terminal.moveTo(1, 1).white('╔' + '═'.repeat(GRID_WIDTH-1) + '╗');
+    terminal.moveTo(1, 1).white('╔' + '═'.repeat(GRID_WIDTH - 1) + '╗');
     for (let i = 2; i <= GRID_HEIGHT; i++) {
-        terminal.moveTo(1, i).white('║'); 
-        terminal.moveTo(GRID_WIDTH + 1, i).white('║'); 
+        terminal.moveTo(1, i).white('║');
+        terminal.moveTo(GRID_WIDTH + 1, i).white('║');
     }
-    terminal.moveTo(1, GRID_HEIGHT + 1).white('╚' + '═'.repeat(GRID_WIDTH-1) + '╝');
+    terminal.moveTo(1, GRID_HEIGHT + 1).white('╚' + '═'.repeat(GRID_WIDTH - 1) + '╝');
 }
 
 // Function to render world efficiently (without flickering)
 function renderWorld(world: W.world) {
     terminal.clear();
     printBorder();
-    
+
     // Affichage du joueur
     terminal.moveTo(world.player.location.x, world.player.location.y).green('🚀');
-    
+
     // Affichage des ennemis
     world.actors.forEach(actor => {
-        if (actor.type === A.actorType.ENEMY){
+        if (actor.type === A.actorType.ENEMY) {
             terminal.moveTo(actor.location.x, actor.location.y).red('🪨');
-        }else if (actor.type === A.actorType.BULLET){
+        } else if (actor.type === A.actorType.BULLET) {
             terminal.moveTo(actor.location.x, actor.location.y).white("'");
         }
     });
 
-    if (score > 1000) {level=3}
-    else if (score > 500) {level=2}
-    else if (score > 200) {level=1}
+    if (score > 1000) { level = 3 }
+    else if (score > 500) { level = 2 }
+    else if (score > 200) { level = 1 }
 
-    let healthDisplayer = (world.player.health<10)? (`${world.player.health} `):`${world.player.health}`;
-    if (oldHealth!== world.player.health){
+    let healthDisplayer = (world.player.health < 10) ? (`${world.player.health} `) : `${world.player.health}`;
+    if (oldHealth !== world.player.health) {
         hits++;//+=oldhealth-world.player.health ???
         time = 10;
         healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
     }
-    else if (time>0){
-        time --;
+    else if (time > 0) {
+        time--;
         healthDisplayer += ` \x1b[41m\x1b[37mHIT! x ${hits}\x1b[0m`;
     }
-    else{
+    else {
         hits = 0;
         healthDisplayer += ' ';
     }
-    
+
     oldHealth = world.player.health;
     // output += `\x1b[37m\nHealth: ${healthDisplayer}\n`; // White text for health
     // output += `\x1b[37m\nScore (Time survived): ${Math.floor(score)}s\n`; // White text for health
@@ -81,15 +79,15 @@ function renderWorld(world: W.world) {
     terminal.moveTo(1, GRID_HEIGHT + 5).green('║  F to freeze enemies         ║');
     terminal.moveTo(1, GRID_HEIGHT + 6).green('║  Q to quit                   ║');
     terminal.moveTo(1, GRID_HEIGHT + 7).green('╚══════════════════════════════╝');
-    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 2).red('╔═════════════════╗');  
-    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}`); 
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 3).red('║');  
-    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 4).red(`║  level: ${level}`); 
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 4).red('║'); 
-    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 5).red('║                 ║'); 
-    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 6).red(`║  Score: ${Math.floor(score)}`); 
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 6).red('║');   
-    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 7).red('╚═════════════════╝');  
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 2).red('╔═════════════════╗');
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}`);
+    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 3).red('║');
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 4).red(`║  level: ${level}`);
+    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 4).red('║');
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 5).red('║                 ║');
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 6).red(`║  Score: ${Math.floor(score)}`);
+    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 6).red('║');
+    terminal.moveTo(GRID_WIDTH - 17, GRID_HEIGHT + 7).red('╚═════════════════╝');
 }
 
 //print a boarder of the game
@@ -115,10 +113,10 @@ terminal.on('key', (name: string) => {
         world.include([newActor]);
     }
     if (name === 'F' || name === 'f') {
-        world.player.contact({key:"freeze",params:[]},world.actors);
+        world.player.contact({ key: "freeze", params: [] }, world.actors);
     }
-    if (name === 'SPACE' || name === ' '){
-        world.player.send({key:"shoot",params:[]});
+    if (name === 'SPACE' || name === ' ') {
+        world.player.send({ key: "shoot", params: [] });
     }
 });
 
@@ -127,32 +125,32 @@ function constrainToGrid(world: W.world): W.world {
     world.actors.forEach((actor: A.actor) => {
         if (actor.location.y <= 2 && actor.type === A.actorType.BULLET) actor.health = 0;
         if (actor.location.y >= GRID_HEIGHT) actor.health = 0;
-        actor.location.x = Math.max(2, Math.min(actor.location.x, GRID_WIDTH-1));
+        actor.location.x = Math.max(2, Math.min(actor.location.x, GRID_WIDTH - 1));
     });
     world.player.location.x = Math.max(2, Math.min(world.player.location.x, GRID_WIDTH - 1));
     return world;
 }
 
 //generates an enemy at the top of the grid with an x close to the player 
-function generateEnemy(world: W.world){
+function generateEnemy(world: W.world) {
 
-    const X = world.player.location.x + Math.floor(Math.random() * 11) - 5;  
+    const X = world.player.location.x + Math.floor(Math.random() * 11) - 5;
     const Y = Math.floor(2);
-    const newActor = A.make_enemy({ x: X , y: Y });
+    const newActor = A.make_enemy({ x: X, y: Y });
     world.include([newActor]);
 
-}  
+}
 
 let enemySpawnRate = 1500; // Temps initial entre les spawns 
 //Boucle pour générer les ennemies selon la difficultés avec au plus 10 ennemies au meme tamps
 function spawnEnemies() {
     setTimeout(() => {
-         // Ne compter que les ennemis (exclure les balles)
-         const enemyCount = world.actors.filter(actor => actor.type === A.actorType.ENEMY).length;
+        // Ne compter que les ennemis (exclure les balles)
+        const enemyCount = world.actors.filter(actor => actor.type === A.actorType.ENEMY).length;
 
-         if (enemyCount < 10) {  // Max 10 ennemis simultanés
+        if (enemyCount < 10) {  // Max 10 ennemis simultanés
             generateEnemy(world);
-         }
+        }
 
         // Réduire progressivement le temps de spawn pour augmenter la difficulté
         if (score > 200) enemySpawnRate = 1000;
@@ -165,7 +163,7 @@ function spawnEnemies() {
 
 function gameLoop() {
     world = world.tick();
-    score+=0.5; 
+    score += 0.5;
     world = constrainToGrid(world);
     renderWorld(world);
     if (world.player.isDead) {
@@ -176,7 +174,7 @@ function gameLoop() {
         process.exit();
     }
 
-    setTimeout(gameLoop, 50); 
+    setTimeout(gameLoop, 50);
 }
 
 // Start the game loop
