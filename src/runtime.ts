@@ -2,6 +2,8 @@ import * as A from '#src/actor.js';
 
 type world = {
   player: A.actor;
+  // enemies: A.actor[] // List of enemies in the world
+  // bullets: A.actor[] // List of bullets in the world
   actors: A.actor[]; // List of active actors in the world
   tick: () => world;  // Updates the world and returns a new updated version
   transmit: (messages: A.message[] , type : A.actorType) => void; // Sends a list of messages to all actors
@@ -49,7 +51,7 @@ function make_world(player: A.actor, actors: A.actor[]): world {
           do {
             rd = Math.floor(Math.random() * 50);
           } while (livingActors.some(actor => actor.location.x === rd)); // To avoid collisions
-          return A.make_enemy({ x: rd, y: 0 });
+          return A.make_actor({ x: rd, y: 0 });
         })
         ];
       }
