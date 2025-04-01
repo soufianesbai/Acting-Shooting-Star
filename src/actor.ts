@@ -153,7 +153,7 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
 
     const placeShield = (a: actor): actor => {
         const shieldPos = { x: a.location.x, y: a.location.y + 1 };
-        const shield = make_shield(shieldPos);
+        const shield = make_shield(shieldPos, a);
         a.create(shield);
         return a;
     };
@@ -231,8 +231,18 @@ function make_power_up(p: position, velocity: velocity): actor {
     return POWERUP;
 }
 
-function make_shield(p: position): actor {
-    return make_actor(p, null, 5, { x: 0, y: 0 }, actorType.SHIELD);
+function make_shield(p: position, player: actor): actor {
+    const shield = make_actor(p, null, 5, { x: 0, y: 0 }, actorType.SHIELD);
+    
+    shield.actions.updatePosition = (s: actor): actor => {
+        const newPos = {
+            x: player.location.x,
+            y: player.location.y + 1
+        };
+        return make_actor(newPos, s, s.health, s.velocity, s.type);
+    };
+    
+    return shield;
 }
 
 function count_type(actors: actor[], type: actorType) {
