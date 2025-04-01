@@ -245,7 +245,7 @@ function make_enemy(p: position): actor {
     return enemy;
 }
 
-function make_shooter_enemy(p:position): actor {
+function make_shooter(p:position): actor {
     const shooter = make_actor(p , null , 3 , {x:0 , y:0.4} , actorType.SHOOTER)
     return shooter;
 }
@@ -289,6 +289,7 @@ export {
     make_player,
     paramToPosition,
     make_shield,
+    make_shooter,
     make_power_up,
     make_shield_for_player,
 };

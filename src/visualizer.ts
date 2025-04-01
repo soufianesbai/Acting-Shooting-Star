@@ -48,6 +48,8 @@ function renderWorld(world: W.world) {
             terminal.moveTo(actor.location.x, actor.location.y).blue('🧪');
         }else if (actor.type === A.actorType.SHIELD){
             terminal.moveTo(actor.location.x, actor.location.y).red('🛡️');
+        }else if (actor.type === A.actorType.SHOOTER){
+          terminal.moveTo(actor.location.x, actor.location.y).red('🍆');
         }
     });
 
@@ -140,7 +142,7 @@ function generateEnemy(world: W.world) {
 
     const X = world.player.location.x + Math.floor(Math.random() * 11) - 5;
     const Y = Math.floor(2);
-    const newActor = A.make_enemy({ x: X, y: Y });
+    const newActor = A.make_shooter({ x: X, y: Y });
     world.include([newActor]);
 
 }

@@ -42,9 +42,8 @@ function make_world(player: A.actor, actors: A.actor[]): world {
           {
             const bull = a.actions.shoot(a);
             a.create(bull);
-          }else{
-            a.send({ key: "move", params: [a.velocity.x, a.velocity.y] });
           }
+        a.send({ key: "move", params: [a.velocity.x, a.velocity.y] });
       }));
 
 
