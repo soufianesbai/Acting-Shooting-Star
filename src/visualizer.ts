@@ -22,7 +22,7 @@ function renderWorld(world: W.world) {
 
     for (let y = 0; y < GRID_HEIGHT; y++) {
         for (let x = 0; x < GRID_WIDTH; x++) {
-            if (player.location.x === x && player.location.y === y) {
+            if (world.player.location.x === x && world.player.location.y === y) {
                 terminal.moveTo(x + 1, y + 1).bgBlue().white(' P ');
             }
             else {
