@@ -10,11 +10,13 @@ type message = { key: string; params: any[] };
 // Enum for actor types
 enum actorType {
     PLAYER = 'Player',
-    ENEMY = 'Enemy',
+    Stone = 'Stone',
     SHOOTER = 'Shooter',
-    BULLET = 'Bullet',
-    POWER_UP = 'Power up',
-    SHIELD = "Shield",
+    PlayerBllet = 'Player Bullet',
+    ShooterBullet = 'Shooter Bullet',
+    MagicPortion = 'Magic Portion',
+    ShieldPortion = "Shield Portion",
+    ShieldProtection= "Shield Protection",
     ANY = 'Any'
 }
 
@@ -130,12 +132,12 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
 
     // Heal function: increases the actor's health
     const heal = (a: actor, amount: number): actor => {
-        const newHealth = a.health + 1;
+        const newHealth = Math.min(a.health + 1, 10); //  playerHealth vaut au maximum 10
         return make_actor(a.location, a.oldVersion, newHealth, a.velocity, a.type); // Return healed actor
     };
 
     const freeze = (a: actor): actor => {
-        if(a.type === actorType.ENEMY){
+        if(a.type === actorType.Stone || a.type === actorType.SHOOTER){
             return make_actor(a.location, a.oldVersion, a.health,{x:0,y:0}, a.type);
         }
         return a;
@@ -144,26 +146,20 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
     const shoot = (a: actor): actor => {
         // Create a bullet in front of the player
         const bulletPos = { x: a.location.x, y: a.location.y - 1};
-        const bullet = make_bullet(bulletPos, { x: 0, y: -1});
+        const bullet = make_bullet(bulletPos, { x: 0, y: -1}, actorType.PlayerBllet);
 
         // Use the create function to add the bullet to the world
         a.create(bullet);
 
         return a;
     };
-
-    const enemy_shoot = (a : actor): actor => {
-        const bulletPos = { x: a.location.x , y: a.location.y+1};
-        const bullet = make_bullet(bulletPos, { x: 0, y: 2 });
-        return bullet;
-    }
     
-    const placeShield = (a: actor): actor => {
-        const shieldPos = { x: a.location.x, y: a.location.y + 1 };
-        const shield = make_shield(shieldPos);
-        a.create(shield);
-        return a;
-    };
+    // const placeShield = (a: actor): actor => {
+    //     const shieldPos = { x: a.location.x, y: a.location.y + 1 };
+    //     const shield = make_shield(shieldPos);
+    //     a.create(shield);
+    //     return a;
+    // };
 
     // const moveShield = (p: position, player: actor): actor => {
     //     const shield = make_actor(p, null, 5, { x: 0, y: 0 }, actorType.SHIELD);
@@ -181,92 +177,46 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
 
     // Assign actions to the actor
     a.actions.freeze = freeze;
-    if (a.type === actorType.SHOOTER)
-        a.actions.shoot = enemy_shoot;
-    else
-        a.actions.shoot = shoot;
+    a.actions.shoot = shoot;
     a.actions.move = move;
     a.actions.collide = collide;
     a.actions.heal = heal;
-    a.actions.placeShield = placeShield;
+    // a.actions.placeShield = placeShield;
     return a;
 }
 
 function make_player(p: position): actor {
     const player = make_actor(p, null, 10,undefined,actorType.PLAYER);
-
-    // Override the move action to restrict to horizontal movement only
-    // player.actions.move = (a: actor, movement: position): actor => {
-    //     // Only allow horizontal movement (ignore y component)
-    //     const horizontalMovement = { x: movement.x, y: 0 };
-    //     return make_actor(position_add(a.location, horizontalMovement), a.oldVersion, a.health, a.velocity);
-    // };
-
-    // player.actions.shoot = (a: actor): actor => {
-    //     // Create a bullet in front of the player
-    //     const bulletPos = { x: a.location.x, y: a.location.y + 1 };
-    //     const bullet = make_bullet(bulletPos, { x: 0, y: 1 });
-
-    //     // Use the create function to add the bullet to the world
-    //     a.create(bullet);
-
-    //     return a;
-    // };
-
     return player;
 }
 
-function make_enemy(p: position): actor {
-    const enemy = make_actor(p, null,3,{ x: 0, y: 0.4 },actorType.ENEMY);
-
-    // Optional features to be taken into consideration after testing the initial version
-    // enemy.actions.randomMove = (a: actor): actor => {
-    //     // 10% chance to move sideways
-    //     if (Math.random() < 0.1) {
-    //         // 50% left, 50% right
-    //         const direction = Math.random() < 0.5 ? -1 : 1;
-    //         const newPos = position_add(a.location, { x: direction, y: 0 });
-    //         return make_actor(newPos, a.oldVersion, a.health, a.velocity);
-    //     }
-    //     return a;
-    // };
-
-    // enemy.actions.randomShoot = (a: actor): actor => {
-    //     // 5% chance to shoot on each tick
-    //     if (Math.random() < 0.05) {
-    //         const bulletPos = { x: a.location.x, y: a.location.y - 1 };
-    //         const bullet = makeBullet(bulletPos, { x: 0, y: -1 });
-    //         a.create(bullet);
-    //     }
-
-    //     return a;
-    //
-
-    return enemy;
+function make_stone(p: position): actor {
+    const stone = make_actor(p, null,3,{ x: 0, y: 0.4 },actorType.Stone);
+    return stone;
 }
 
 function make_shooter(p:position): actor {
-    const shooter = make_actor(p , null , 3 , {x:0 , y:0.4} , actorType.SHOOTER)
+    const shooter = make_actor(p , null , 3 , {x:0 , y:0.3} , actorType.SHOOTER)
     return shooter;
 }
 
-function make_bullet(p: position, velocity: velocity): actor {
-    const bullet = make_actor(p, null, 1, velocity,actorType.BULLET);    
+function make_bullet(p: position, velocity: velocity, t: actorType): actor {
+    const bullet = make_actor(p, null, 1, velocity, t);    
     return bullet;
 }
 
-function make_power_up(p: position): actor {
-    const POWERUP = make_actor(p, null, 1, { x: 0, y: 0.4 },actorType.POWER_UP);
+function make_magicPortion(p: position): actor {
+    const POWERUP = make_actor(p, null, 1, { x: 0, y: 0.4 },actorType.MagicPortion);
     return POWERUP;
 }
 
-function make_shield(p: position): actor {
-    const SHIELD = make_actor(p, null, 1, { x: 0, y: 0.4 },actorType.SHIELD);
+function make_shieldPortion(p: position): actor {
+    const SHIELD = make_actor(p, null, 1, { x: 0, y: 0.4 },actorType.ShieldPortion);
     return SHIELD;
 }
 
-function make_shield_for_player(p: position): actor {
-    const SHIELD = make_actor(p, null, 5, { x: 0, y: 0 },actorType.SHIELD);
+function make_shieldProtection(p: position): actor {
+    const SHIELD = make_actor(p, null, 5, { x: 0, y: 0 },actorType.ShieldProtection);
     return SHIELD;
 }
 
@@ -285,11 +235,11 @@ export {
     position_add,
     make_actor,
     make_bullet,
-    make_enemy,
+    make_stone,
     make_player,
     paramToPosition,
-    make_shield,
+    make_shieldProtection,
     make_shooter,
-    make_power_up,
-    make_shield_for_player,
+    make_magicPortion,
+    make_shieldPortion,
 };
