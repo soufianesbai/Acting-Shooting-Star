@@ -31,7 +31,7 @@ const generateBorder = (width: number, height: number): string =>
     ].join('\n');
 
 const printBorder = (width: number, height: number): void => {
-    terminal.moveTo(1, 1).white(generateBorder(width, height));
+    terminal.moveTo(0, 0).white(generateBorder(width, height));
 };
 
 
@@ -49,9 +49,9 @@ function renderWorld(world: W.world) {
         if (actor.type === A.actorType.Stone) {
             terminal.moveTo(actor.location.x, actor.location.y).red('🪨');
         } else if (actor.type === A.actorType.PlayerBllet) {
-            terminal.moveTo(actor.location.x, actor.location.y).white("'");
+            terminal.moveTo(actor.location.x, actor.location.y).white(" ' ");
         }else if (actor.type === A.actorType.ShooterBullet) {
-            terminal.moveTo(actor.location.x, actor.location.y).white("•");
+            terminal.moveTo(actor.location.x, actor.location.y).white(" • ");
         }else if (actor.type === A.actorType.MagicPortion){
             terminal.moveTo(actor.location.x, actor.location.y).blue('🧪');
         }else if (actor.type === A.actorType.ShieldPortion || actor.type === A.actorType.ShieldProtection){
@@ -101,7 +101,7 @@ function renderWorld(world: W.world) {
     terminal.moveTo(1, GRID_HEIGHT + 6).green('║  Q to quit               ║');
     terminal.moveTo(1, GRID_HEIGHT + 7).green('╚══════════════════════════╝');
     terminal.moveTo(GRID_WIDTH - 29 , GRID_HEIGHT + 2).red('╔═════════════════════════════╗');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}`);
+    terminal.moveTo(GRID_WIDTH - 29 , GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 3).red('║');
     terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 4).red(`║  level: ${level}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 4).red('║');
