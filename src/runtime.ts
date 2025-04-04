@@ -138,7 +138,7 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
     const playerActor = a1.type === A.actorType.PLAYER ? a1 : a2.type === A.actorType.PLAYER ? a2 : null;
 
     // Determine which actor is the playerBullet (if any)
-    const playerBulletActor = a1.type === A.actorType.PlayerBllet ? a1 : a2.type === A.actorType.PlayerBllet ? a2 : null;
+    const playerBulletActor = a1.type === A.actorType.PlayerBullet ? a1 : a2.type === A.actorType.PlayerBullet ? a2 : null;
 
     // Determine which actor is the shieldProtection (if any)
     const shieldProtectionActor = a1.type === A.actorType.ShieldProtection ? a1 : a2.type === A.actorType.ShieldProtection ? a2 : null;

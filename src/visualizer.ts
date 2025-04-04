@@ -48,7 +48,7 @@ function renderWorld(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.Stone) {
             terminal.moveTo(actor.location.x, actor.location.y).red('🪨');
-        } else if (actor.type === A.actorType.PlayerBllet) {
+        } else if (actor.type === A.actorType.PlayerBullet) {
             terminal.moveTo(actor.location.x, actor.location.y).white(" ' ");
         }else if (actor.type === A.actorType.ShooterBullet) {
             terminal.moveTo(actor.location.x, actor.location.y).white(" • ");
@@ -136,7 +136,7 @@ terminal.on('key', (name: string) => {
 // Constrain player movement inside the grid
 function constrainToGrid(world: W.world): W.world {
     world.actors.forEach((actor: A.actor) => {
-        if (actor.location.y <= 2 && actor.type === A.actorType.PlayerBllet) actor.health = 0;
+        if (actor.location.y <= 2 && actor.type === A.actorType.PlayerBullet) actor.health = 0;
         if (actor.location.y >= GRID_HEIGHT) actor.health = 0;
         actor.location.x = Math.max(2, Math.min(actor.location.x, GRID_WIDTH - 1));
     });
@@ -249,7 +249,7 @@ function spawnMagicPortions(){
         }
 
         spawnMagicPortions(); 
-    }, 5000); 
+    }, 10000); 
 }
 
 function spawnShieldPortions(){
@@ -261,7 +261,7 @@ function spawnShieldPortions(){
             generate_shieldPortion(world);
         }
         spawnShieldPortions(); 
-    }, 9000); 
+    }, 20000); 
 }
 
 
