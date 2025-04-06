@@ -296,7 +296,7 @@ describe('make_world function', () => {
 
     expect(World.player.health).toEqual(10);
 
-    const portion = A.make_powerup({ x: 0, y: 0 })
+    const portion = A.make_powerup({ x: 0, y: 0 });
     const world = W.make_world(player, [portion]);
     W.handleCollisions(player, [portion]);
 
