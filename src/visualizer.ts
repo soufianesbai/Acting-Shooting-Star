@@ -1,3 +1,4 @@
+/// <reference types="node" />
 import { createRequire } from 'module';
 const require = createRequire(import.meta.url);
 const terminalKit = require('terminal-kit');
@@ -264,7 +265,6 @@ function spawnShootersBullets() {
 function spawnMagicPortions() {
     setTimeout(() => {
         const magicPortionCount = A.count_type(world.actors, A.actorType.POWERUP);
-        const shieldCount = A.count_type(world.actors, A.actorType.SHIELD);
 
         if (magicPortionCount < 1) {  // Max 1 magicPortion simultanés
             generate_magicPortion(world);

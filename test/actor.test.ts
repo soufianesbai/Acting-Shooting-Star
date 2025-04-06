@@ -407,7 +407,7 @@ describe('Actor Tests', () => {
   test('Unfreeze restores stone speed', () => {
     const stone = A.make_stone({ x: 0, y: 0 });
     stone.send({ key: "freeze", params: [] });
-    let frozenStone = stone.send({ key: "tick", params: [] });
+    const frozenStone = stone.send({ key: "tick", params: [] });
     expect(frozenStone?.speed).toEqual({ x: 0, y: 0 });
     
     frozenStone?.send({ key: "unfreeze", params: [] });
@@ -419,7 +419,7 @@ describe('Actor Tests', () => {
   test('Unfreeze restores shooter speed', () => {
     const shooter = A.make_shooter({ x: 0, y: 0 });
     shooter.send({ key: "freeze", params: [] });
-    let frozenShooter = shooter.send({ key: "tick", params: [] });
+    const frozenShooter = shooter.send({ key: "tick", params: [] });
     expect(frozenShooter?.speed).toEqual({ x: 0, y: 0 });
     
     frozenShooter?.send({ key: "unfreeze", params: [] });

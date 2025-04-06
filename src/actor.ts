@@ -115,7 +115,7 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10, 
         },
 
         create: (actor: actor) => {
-            return undefined;
+            return actor;
         },
 
         // contact function: allows an actor to contact other actors
@@ -169,7 +169,7 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10, 
         return a;
     };
 
-    const heal = (a: actor, amount: number): actor => {
+    const heal = (a: actor): actor => {
         const newHealth = Math.min(a.health + 1, 10);
         return make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type);
     };

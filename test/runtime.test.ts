@@ -9,7 +9,7 @@ describe('make_world function', () => {
   let world: R.world;
 
   beforeEach(() => {
-    player = A.make_player({ x: 0, y: 0 })
+    player = A.make_player({ x: 0, y: 0 });
     testActor1 = A.make_actor({ x: 0, y: 0 }, null);
     testActor2 = A.make_actor({ x: 1, y: 1 }, null);
     testActor3 = A.make_actor({ x: 0, y: 0 }, null);
