@@ -25,11 +25,11 @@ let warningTime = 0;
 let healTime = 0;
 let level = 0;
 const shieldDuration = 20000;
-let shieldTimeout: NodeJS.Timeout | null = null;
+let shieldTimeout: ReturnType<typeof setTimeout> | null = null;
 let shieldActive = false;
 let freezeActive = false;
 const freezeDuration = 5000;
-let freezeTimeout: NodeJS.Timeout | null = null;
+let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
 
 const generateBorder = (width: number, height: number): string =>
     [
