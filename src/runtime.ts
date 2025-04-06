@@ -20,19 +20,19 @@ function make_world(player: A.actor, actors: A.actor[]): world {
 
     // Modified tick function to include collision handling
     tick: (): world => {
-      let updatedPlayer = w.player.send({ key: "tick", params: [] });
+      const updatedPlayer = w.player.send({ key: "tick", params: [] });
       if (updatedPlayer === undefined)
         throw new Error("Player died");
 
       // Update all actors by sending them the "tick" message
-      let updatedActors = w.actors.map(actor => {
+      const updatedActors = w.actors.map(actor => {
         const newActor = actor.send({ key: "tick", params: [] });
         return newActor ?? actor;
       });
 
       let livingActors = updatedActors.filter(actor => !actor.isDead);
 
-      livingActors = [...livingActors, ...w.added]
+      livingActors = [...livingActors, ...w.added];
       // First, detect collisions between actors
       handleCollisions(updatedPlayer, livingActors);
       
@@ -119,7 +119,7 @@ function detectCollisions(actors: A.actor[]): [A.actor, A.actor][] {
       return true;
     }
     return false;
-  }
+  };
 
   const collision = ([a1, a2]: [A.actor, A.actor]): boolean =>
     haveCollided([a1, a2]) || areColliding([a1, a2]);

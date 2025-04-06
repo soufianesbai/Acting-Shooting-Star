@@ -145,7 +145,7 @@ function make_actor(p: position, old: actor | null, health: number = 10, v: velo
 
     const shoot = (a: actor): actor => {
         // Create a bullet in front of the player
-        const bulletPos = { x: a.location.x, y: a.location.y - 1};
+        const bulletPos = { x: a.location.x, y: a.location.y };
         const bullet = make_bullet(bulletPos, { x: 0, y: -1}, actorType.PlayerBullet);
 
         // Use the create function to add the bullet to the world
@@ -196,7 +196,7 @@ function make_stone(p: position): actor {
 }
 
 function make_shooter(p:position): actor {
-    const shooter = make_actor(p , null , 3 , {x:0 , y:0.3} , actorType.SHOOTER)
+    const shooter = make_actor(p , null , 3 , {x:0 , y:0.3} , actorType.SHOOTER);
     return shooter;
 }
 

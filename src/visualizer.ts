@@ -31,7 +31,7 @@ const generateBorder = (width: number, height: number): string =>
     ].join('\n');
 
 const printBorder = (width: number, height: number): void => {
-    terminal.moveTo(0, 0).white(generateBorder(width, height));
+    terminal.moveTo(1, 1).white(generateBorder(width, height));
 };
 
 
@@ -49,9 +49,9 @@ function renderWorld(world: W.world) {
         if (actor.type === A.actorType.Stone) {
             terminal.moveTo(actor.location.x, actor.location.y).red('🪨');
         } else if (actor.type === A.actorType.PlayerBullet) {
-            terminal.moveTo(actor.location.x, actor.location.y).white(" ' ");
+            terminal.moveTo(actor.location.x, actor.location.y).white("'");
         }else if (actor.type === A.actorType.ShooterBullet) {
-            terminal.moveTo(actor.location.x, actor.location.y).white(" • ");
+            terminal.moveTo(actor.location.x, actor.location.y).white("•");
         }else if (actor.type === A.actorType.MagicPortion){
             terminal.moveTo(actor.location.x, actor.location.y).blue('🧪');
         }else if (actor.type === A.actorType.ShieldPortion || actor.type === A.actorType.ShieldProtection){
@@ -61,9 +61,9 @@ function renderWorld(world: W.world) {
         }
     });
 
-    if (score > 1000) { level = 3 }
-    else if (score > 500) { level = 2 }
-    else if (score > 200) { level = 1 }
+    if (score > 1000) { level = 3; }
+    else if (score > 500) { level = 2; }
+    else if (score > 200) { level = 1; }
 
     let healthDisplayer = (world.player.health < 10) ? (`${world.player.health} `) : `${world.player.health}`;
     if (world.player.health < oldHealth) {
@@ -137,7 +137,7 @@ terminal.on('key', (name: string) => {
 function constrainToGrid(world: W.world): W.world {
     world.actors.forEach((actor: A.actor) => {
         if (actor.location.y <= 2 && actor.type === A.actorType.PlayerBullet) actor.health = 0;
-        if (actor.location.y >= GRID_HEIGHT) actor.health = 0;
+        if (actor.location.y > GRID_HEIGHT) actor.health = 0;
         actor.location.x = Math.max(2, Math.min(actor.location.x, GRID_WIDTH - 1));
     });
     world.player.location.x = Math.max(2, Math.min(world.player.location.x, GRID_WIDTH - 1));
@@ -169,7 +169,7 @@ function generate_shooterBullet (world: W.world) {
             const bullet = A.make_bullet(bulletPos, { x: 0, y: 0.8 }, A.actorType.ShooterBullet);
             world.include([bullet]);
         }
-    })
+    });
 }
 
 //generates magic portion at the top of the grid with a random x
@@ -274,7 +274,7 @@ function gameLoop() {
         terminal.grabInput(false);
         terminal.clear();
         terminal.red.bold(`\nGAME OVER !\n`);
-        terminal.green.bold(`Your score : ${score}s\n\n`);
+        terminal.green.bold(`Your score : ${Math.floor(score)}s\n\n`);
         process.exit();
     }
 

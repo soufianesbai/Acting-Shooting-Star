@@ -1,17 +1,17 @@
 import * as A from '#src/actor.js';
-import * as R from '#src/runtime.js';
+import * as W from '#src/runtime';
 
 describe('make_world function', () => {
   let testActor1: A.actor;
   let testActor2: A.actor;
   let testActor3: A.actor;
-  let world: R.world;
+  let world: W.world;
 
   beforeEach(() => {
     testActor1 = A.make_actor({ x: 0, y: 0 }, null);
     testActor2 = A.make_actor({ x: 1, y: 1 }, null);
     testActor3 = A.make_actor({ x: 0, y: 0 }, null);
-    world = R.make_world([testActor1, testActor2]);
+    world = W.make_world(testActor1, [testActor2]);
   });
 
   test('world creation', () => {
@@ -138,8 +138,8 @@ describe('make_world function', () => {
 
   test('actor creates new actors in the correct world', () => {
     const sharedActor = A.make_actor({ x: 0, y: 0 }, null);
-    const world1 = R.make_world([A.make_actor({ x: 0, y: 0 }, null)]);
-    const world2 = R.make_world([A.make_actor({ x: 0, y: 0 }, null)]);
+    const world1 = W.make_world([A.make_actor({ x: 0, y: 0 }, null)]);
+    const world2 = W.make_world([A.make_actor({ x: 0, y: 0 }, null)]);
 
     world1.actors[0].create(sharedActor);
     world2.actors[0].create(sharedActor);
@@ -149,7 +149,7 @@ describe('make_world function', () => {
   });
 
   test("make_world given empty list, makes 0 lenght list 'actors'", () => {
-    const world1 = R.make_world([]);
+    const world1 = W.make_world([]);
     expect(world1.actors).toHaveLength(0);
   });
 
@@ -158,7 +158,7 @@ describe('make_world function', () => {
     const actor2 = A.make_actor({ x: 0, y: 0 }, null);
     const actor3 = A.make_actor({ x: 1, y: 1 }, null);
 
-    const collisions = R.detectCollisions([actor1, actor2, actor3]);
+    const collisions = W.detectCollisions([actor1, actor2, actor3]);
 
     expect(collisions).toHaveLength(1);
     expect(collisions[0]).toContain(actor1);
@@ -178,7 +178,7 @@ describe('make_world function', () => {
       return originalSend.call(this, message);
     };
 
-    const world = R.make_world([actor1, actor2]);
+    const world = W.make_world([actor1, actor2]);
     const newWorld = world.tick();
 
     expect(newWorld.actors).toHaveLength(1);
@@ -197,7 +197,7 @@ describe('make_world function', () => {
       return originalSend.call(this, message);
     };
 
-    const world = R.make_world([actor1]);
+    const world = W.make_world([actor1]);
     const newWorld = world.tick();
 
     expect(newWorld.actors).toHaveLength(1);
@@ -209,8 +209,8 @@ describe('make_world function', () => {
     const actor2 = A.make_actor({ x: 0, y: 0 }, null);
     const actor3 = A.make_actor({ x: 0, y: 0 }, null);
   
-    const collisions = R.detectCollisions([actor1, actor2, actor3]);
-  
+    
+    const collisions = W.detectCollisions([actor1, actor2, actor3]);
     expect(collisions).toHaveLength(3);
     
     expect(collisions).toEqual(
@@ -221,5 +221,99 @@ describe('make_world function', () => {
       ])
     );
   });
-  
+
+
+  test('handleCollisions handles collisions between player and shooter correctly', () => {
+    const player = A.make_player({ x: 0, y: 0 });
+    const shooter = A.make_stone({ x: 0, y: 0 });
+
+    const world = W.make_world(player, [shooter]);
+    W.handleCollisions(player, [shooter]);
+
+    const newWorld = world.tick();
+
+    expect(newWorld.actors[0].location).toEqual({ x: 0, y: 0 });
+    expect(newWorld.actors[1].location).toEqual({ x: 0, y: 0 });
+
+    expect(newWorld.player.health).toEqual(9); // Player loses 1 health
+    expect(newWorld.actors[0].health).toEqual(2); // Shooter does not lose health
+  });
+
+  test('handleCollisions handles collisions between player and stone correctly', () => {
+    const player = A.make_player({ x: 0, y: 0 });
+    const stone = A.make_stone({ x: 0, y: 0 });
+
+    const world = W.make_world(player, [stone]);
+    W.handleCollisions(player, [stone]);
+
+    const newWorld = world.tick();
+
+    expect(newWorld.actors[0].location).toEqual({ x: 0, y: 0 });
+    expect(newWorld.actors[1].location).toEqual({ x: 0, y: 0 });
+
+    expect(newWorld.player.health).toEqual(9); // Player does not lose health
+    expect(newWorld.actors[0].health).toEqual(2); // Stone does lose health
+  });
+
+  test('handleCollisions handles collisions between player and shooterBullet correctly', () => {
+    const player = A.make_player({ x: 0, y: 0 });
+    const bullet = A.make_bullet({ x: 0, y: 0 },  { x: 0, y: 0.8 }, A.actorType.ShooterBullet);
+
+    const world = W.make_world(player, [bullet]);
+    W.handleCollisions(player, [bullet]);
+
+    const newWorld = world.tick();
+
+
+    expect(newWorld.player.health).toEqual(9); // Player loses 1 health
+    expect(world.actors).toHaveLength(1);
+  });
+
+  test('handleCollisions handles collisions between shooter and stone correctly', () => {
+    const player = A.make_player({ x: 0, y: 0 });
+    const shooter = A.make_shooter({ x: 1, y: 1 });
+    const stone = A.make_stone({ x: 1, y: 1 });
+
+    const world = W.make_world(player, [stone, shooter]);
+    W.handleCollisions(player, [stone, shooter]);
+
+    const newWorld = world.tick();
+
+
+    expect(world.actors[0].health).toEqual(3);
+    expect(world.actors[1].health).toEqual(3);
+  });
+
+  test('handleCollisions handles collisions between player and magic portion correctly', () => {
+    const player = A.make_player({ x: 0, y: 0 });
+    const bullet = A.make_bullet({ x: 0, y: 0 }, { x: 0, y: 0.8 }, A.actorType.ShooterBullet);
+
+    const World = W.make_world(player, [bullet]);
+    W.handleCollisions(player, [bullet]);
+    const newWorld = World.tick();
+
+    expect(World.player.health).toEqual(10);
+
+    const portion = A;A.make_magicPortion({ x: 0, y: 0 })
+    const world = W.make_world(player, [portion]);
+    W.handleCollisions(player, [portion]);
+
+    expect(world.player.health).toEqual(10);
+    expect(world.actors).toHaveLength(1);
+  });
+
+  test('handleCollisions handles collisions between ennemies and portions', () => {
+    const player = A.make_player({ x: 0, y: 0 });
+    const enemy = A.make_stone({ x: 1, y: 1 });
+    const portion = A.make_magicPortion({ x: 1, y: 1 });
+
+    const world = W.make_world(player, [portion, enemy]);
+    W.handleCollisions(player, [portion, enemy]);
+
+    const newWorld = world.tick();
+
+    expect(world.actors)toHaveLength(2);
+    expect(world.actors[0].health).toEqual(3);
+    expect(world.actors[1].health).toEqual(1);
+
 });
