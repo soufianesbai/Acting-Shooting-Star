@@ -227,15 +227,15 @@ describe('make_world function', () => {
 
   test('handleCollisions handles collisions between player and shooter correctly', () => {
     const player = A.make_player({ x: 0, y: 0 });
-    const shooter = A.make_stone({ x: 0, y: 0 });
+    const shooter = A.make_shooter({ x: 0, y: 0 });
 
     const world = W.make_world(player, [shooter]);
     W.handleCollisions(player, [shooter]);
 
     const newWorld = world.tick();
 
+    expect(newWorld.player.location).toEqual({ x: 0, y: 0 });
     expect(newWorld.actors[0].location).toEqual({ x: 0, y: 0 });
-    expect(newWorld.actors[1].location).toEqual({ x: 0, y: 0 });
 
     expect(newWorld.player.health).toEqual(9); // Player loses 1 health
     expect(newWorld.actors[0].health).toEqual(2); // Shooter does not lose health
@@ -250,8 +250,8 @@ describe('make_world function', () => {
 
     const newWorld = world.tick();
 
+    expect(newWorld.player.location).toEqual({ x: 0, y: 0 });
     expect(newWorld.actors[0].location).toEqual({ x: 0, y: 0 });
-    expect(newWorld.actors[1].location).toEqual({ x: 0, y: 0 });
 
     expect(newWorld.player.health).toEqual(9); // Player does not lose health
     expect(newWorld.actors[0].health).toEqual(2); // Stone does lose health
@@ -315,7 +315,7 @@ describe('make_world function', () => {
     const newWorld = world.tick();
 
     expect(world.actors).toHaveLength(2);
-    expect(world.actors[0].health).toEqual(3);
-    expect(world.actors[1].health).toEqual(1);
+    expect(world.actors[0].health).toEqual(1);
+    expect(world.actors[1].health).toEqual(3);
   });
 });
