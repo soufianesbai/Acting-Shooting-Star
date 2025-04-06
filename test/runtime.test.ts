@@ -1,5 +1,5 @@
 import * as A from '#src/actor.js';
-import * as R from '#src/runtime';
+import * as W from '#src/runtime';
 
 describe('make_world function', () => {
   let player: A.actor;
@@ -13,7 +13,7 @@ describe('make_world function', () => {
     testActor1 = A.make_actor({ x: 0, y: 0 }, null);
     testActor2 = A.make_actor({ x: 1, y: 1 }, null);
     testActor3 = A.make_actor({ x: 0, y: 0 }, null);
-    world = R.make_world(player, [testActor1, testActor2]);
+    world = W.make_world(player, [testActor1, testActor2]);
   });
 
   test('world creation', () => {
@@ -140,8 +140,8 @@ describe('make_world function', () => {
 
   test('actor creates new actors in the correct world', () => {
     const sharedActor = A.make_actor({ x: 0, y: 0 }, null);
-    const world1 = R.make_world(player, [A.make_actor({ x: 0, y: 0 }, null)]);
-    const world2 = R.make_world(player, [A.make_actor({ x: 0, y: 0 }, null)]);
+    const world1 = W.make_world(player, [A.make_actor({ x: 0, y: 0 }, null)]);
+    const world2 = W.make_world(player, [A.make_actor({ x: 0, y: 0 }, null)]);
 
     world1.actors[0].create(sharedActor);
     world2.actors[0].create(sharedActor);
@@ -151,7 +151,7 @@ describe('make_world function', () => {
   });
 
   test("make_world given empty list, makes 0 lenght list 'actors'", () => {
-    const world1 = R.make_world(player, []);
+    const world1 = W.make_world(player, []);
     expect(world1.actors).toHaveLength(0);
   });
 
@@ -180,7 +180,7 @@ describe('make_world function', () => {
       return originalSend.call(this, message);
     };
 
-    const world = R.make_world(player, [actor1, actor2]);
+    const world = W.make_world(player, [actor1, actor2]);
     const newWorld = world.tick();
 
     expect(newWorld.actors).toHaveLength(1);
@@ -199,7 +199,7 @@ describe('make_world function', () => {
       return originalSend.call(this, message);
     };
 
-    const world = R.make_world(player, [actor1]);
+    const world = W.make_world(player, [actor1]);
     const newWorld = world.tick();
 
     expect(newWorld.actors).toHaveLength(1);
@@ -259,7 +259,7 @@ describe('make_world function', () => {
 
   test('handleCollisions handles collisions between player and shooterBullet correctly', () => {
     const player = A.make_player({ x: 0, y: 0 });
-    const bullet = A.make_bullet({ x: 0, y: 0 },  { x: 0, y: 0.8 }, A.actorType.ShooterBullet);
+    const bullet = A.make_bullet({ x: 0, y: 0 },  { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
 
     const world = W.make_world(player, [bullet]);
     W.handleCollisions(player, [bullet]);
@@ -288,7 +288,7 @@ describe('make_world function', () => {
 
   test('handleCollisions handles collisions between player and magic portion correctly', () => {
     const player = A.make_player({ x: 0, y: 0 });
-    const bullet = A.make_bullet({ x: 0, y: 0 }, { x: 0, y: 0.8 }, A.actorType.ShooterBullet);
+    const bullet = A.make_bullet({ x: 0, y: 0 }, { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
 
     const World = W.make_world(player, [bullet]);
     W.handleCollisions(player, [bullet]);
@@ -296,7 +296,7 @@ describe('make_world function', () => {
 
     expect(World.player.health).toEqual(10);
 
-    const portion = A;A.make_magicPortion({ x: 0, y: 0 })
+    const portion = A.make_powerup({ x: 0, y: 0 })
     const world = W.make_world(player, [portion]);
     W.handleCollisions(player, [portion]);
 
@@ -307,15 +307,15 @@ describe('make_world function', () => {
   test('handleCollisions handles collisions between ennemies and portions', () => {
     const player = A.make_player({ x: 0, y: 0 });
     const enemy = A.make_stone({ x: 1, y: 1 });
-    const portion = A.make_magicPortion({ x: 1, y: 1 });
+    const portion = A.make_powerup({ x: 1, y: 1 });
 
     const world = W.make_world(player, [portion, enemy]);
     W.handleCollisions(player, [portion, enemy]);
 
     const newWorld = world.tick();
 
-    expect(world.actors)toHaveLength(2);
+    expect(world.actors).toHaveLength(2);
     expect(world.actors[0].health).toEqual(3);
     expect(world.actors[1].health).toEqual(1);
-
+  });
 });

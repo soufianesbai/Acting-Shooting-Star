@@ -134,79 +134,79 @@ function detectCollisions(actors: A.actor[]): [A.actor, A.actor][] {
   return generatePairs(actors).filter(collision);
 }
 
-function handleCollisions(player: A.actor, actors: A.actor[])  {
+function handleCollisions(player: A.actor, actors: A.actor[]) {
   // First, detect collisions between actors
-  const collisions = detectCollisions([...actors, player]) ;
+  const collisions = detectCollisions([...actors, player]);
 
   // Process all collisions
-  collisions.forEach(([a1, a2]) =>  {
+  collisions.forEach(([a1, a2]) => {
     // Determine which actor is the player (if any)
-    const player = a1.type === A.actorType.PLAYER ? a1 : a2.type === A.actorType.PLAYER ? a2 : null  ;
+    const player = a1.type === A.actorType.PLAYER ? a1 : a2.type === A.actorType.PLAYER ? a2 : null;
 
     // Determine which actor is the playerBullet (if any)
-    const playerBullet = a1.type === A.actorType.PLAYERBULLET ? a1 : a2.type === A.actorType.PLAYERBULLET ? a2 : null ;
+    const playerBullet = a1.type === A.actorType.PLAYERBULLET ? a1 : a2.type === A.actorType.PLAYERBULLET ? a2 : null;
 
     if (player) {
       // Determine the other actor
-      const otherActor = player === a1 ? a2 : a1 ;
+      const otherActor = player === a1 ? a2 : a1;
 
       if (player.hasShield && (otherActor.type === A.actorType.STONE ||
         otherActor.type === A.actorType.SHOOTER ||
         otherActor.type === A.actorType.SHOOTERBULLET)) {
-        otherActor.send({ key: "collide", params: [] }) ;
+        otherActor.send({ key: "collide", params: [] });
       } else {
         // Handle player collisions with different types
-        switch (otherActor.type)  {
-          case A.actorType.SHOOTERBULLET :
+        switch (otherActor.type) {
+          case A.actorType.SHOOTERBULLET:
             // Send collide to both
-            player.send({ key: "collide", params: [] }) ;
-            otherActor.send({ key: "collide", params: [] }) ;
+            player.send({ key: "collide", params: [] });
+            otherActor.send({ key: "collide", params: [] });
             break;
-          case A.actorType.STONE :
+          case A.actorType.STONE:
             // Send collide to both
-            player.send({ key: "collide", params: [] }) ;
-            otherActor.send({ key: "collide", params: [] }) ;
+            player.send({ key: "collide", params: [] });
+            otherActor.send({ key: "collide", params: [] });
             break;
-          case A.actorType.SHOOTER :
+          case A.actorType.SHOOTER:
             // Send collide to both
-            player.send({ key: "collide", params: [] }) ;
-            otherActor.send({ key: "collide", params: [] }) ;
+            player.send({ key: "collide", params: [] });
+            otherActor.send({ key: "collide", params: [] });
             break;
 
-          case A.actorType.POWERUP :
+          case A.actorType.POWERUP:
             // Send collide to power up (to remove it) and heal to player
-            player.send({ key: "heal", params: [1] }) ; // heal by 1
-            otherActor.send({ key: "collide", params: [] }) ;
+            player.send({ key: "heal", params: [1] }); // heal by 1
+            otherActor.send({ key: "collide", params: [] });
             break;
 
           case A.actorType.SHIELD:
-            player.send({ key: "activateShield", params: [] }) ;
-            otherActor.send({ key: "collide", params: [] }) ;
+            player.send({ key: "activateShield", params: [] });
+            otherActor.send({ key: "collide", params: [] });
             break;
 
-          case A.actorType.FREEZE :
+          case A.actorType.FREEZE:
             // Freeze all enemies 
-            player.contact({ key: "freeze", params: [] }, actors) ;
-            otherActor.send({ key: "collide", params: [] }) ;
-            break ;
+            player.contact({ key: "freeze", params: [] }, actors);
+            otherActor.send({ key: "collide", params: [] });
+            break;
 
-          default :
+          default:
             // Default case - no special handling
-            break ;
+            break;
         }
       }
     }
 
-    if (playerBullet ) {
+    if (playerBullet) {
       // Determine the other actor
-      const otherActor = player === a1 ? a2 : a1 ;
-      if ( otherActor.type === A.actorType.SHOOTER || otherActor.type === A.actorType.STONE || otherActor.type === A.actorType.SHOOTERBULLET) {
+      const otherActor = player === a1 ? a2 : a1;
+      if (otherActor.type === A.actorType.SHOOTER || otherActor.type === A.actorType.STONE || otherActor.type === A.actorType.SHOOTERBULLET) {
         // Send collide to both
-        playerBullet.send({ key: "collide", params: [] }) ;
-        otherActor.send({ key: "collide", params: [] }) ;
+        playerBullet.send({ key: "collide", params: [] });
+        otherActor.send({ key: "collide", params: [] });
       }
     }
-  }) ;
+  });
 }
 
 export {

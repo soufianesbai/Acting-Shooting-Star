@@ -9,14 +9,14 @@ type message = { key: string; params: any[] };
 
 // Enum for actor types
 enum actorType {
-    PLAYER = 'Player' ,
-    STONE = 'Stone' ,
-    SHOOTER = 'Shooter' ,
-    PLAYERBULLET = 'Player Bullet' ,
-    SHOOTERBULLET = 'Shooter Bullet' ,
-    POWERUP = 'Magic Portion' ,
-    SHIELD = "Shield" ,
-    FREEZE = "Freeze" ,
+    PLAYER = 'Player',
+    STONE = 'Stone',
+    SHOOTER = 'Shooter',
+    PLAYERBULLET = 'Player Bullet',
+    SHOOTERBULLET = 'Shooter Bullet',
+    POWERUP = 'Magic Portion',
+    SHIELD = "Shield",
+    FREEZE = "Freeze",
     ANY = 'Any'
 }
 
@@ -201,51 +201,59 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10, 
         updatedPlayer.hasShield = false;
         return updatedPlayer;
     };
+
     // Assign actions to the actor
-    a.actions.shoot = shoot ;
-    a.actions.move = move ;
-    a.actions.collide = collide ;
-    a.actions.heal = heal ;
+    a.actions.shoot = shoot;
+    a.actions.move = move;
+    a.actions.collide = collide;
+    a.actions.heal = heal;
     a.actions.freeze = freeze;
     a.actions.unfreeze = unfreeze;
-    a.actions.shoot = shoot  ;
+    a.actions.shoot = shoot;
     a.actions.activateShield = activateShield;
     a.actions.deactivateShield = deactivateShield;
 
     return a;
 }
 
-function make_player( p: position): actor {
-    const player =  make_actor(p, null, 10, undefined, actorType.PLAYER);
-    return player; 
+function make_player(p: position): actor {
+    const player = make_actor(p, null, 10, undefined, actorType.PLAYER);
+    return player;
 }
-function make_stone( p: position): actor {
-    const stone =  make_actor(p, null, 3, { x: 0, y: 0.4 }, actorType.STONE);
-    return stone ;
+
+function make_stone(p: position): actor {
+    const stone = make_actor(p, null, 3, { x: 0, y: 0.4 }, actorType.STONE);
+    return stone;
 }
-function make_shooter(p: position): actor  {
-    const shooter = make_actor(p, null, 3, { x: 0, y: 0.3  }, actorType.SHOOTER);
-    return shooter ;
+
+function make_shooter(p: position): actor {
+    const shooter = make_actor(p, null, 3, { x: 0, y: 0.3 }, actorType.SHOOTER);
+    return shooter;
 }
-function make_bullet(p: position, speed: speed, t: actorType ): actor  {
-    const bullet = make_actor(p, null, 1, speed, t) ;
-    return bullet ;
+
+function make_bullet(p: position, speed: speed, t: actorType): actor {
+    const bullet = make_actor(p, null, 1, speed, t);
+    return bullet;
 }
-function make_powerup(p: position): actor  {
-    const POWERUP = make_actor(p, null, 1, { x: 0, y: 0.4 }, actorType.POWERUP) ;
-    return POWERUP ;
+
+function make_powerup(p: position): actor {
+    const POWERUP = make_actor(p, null, 1, { x: 0, y: 0.4 }, actorType.POWERUP);
+    return POWERUP;
 }
-function make_shield(p: position): actor  {
-    const SHIELD = make_actor(p, null, 1, { x: 0, y: 0.4 }, actorType.SHIELD) ;
-    return SHIELD ;
+
+function make_shield(p: position): actor {
+    const SHIELD = make_actor(p, null, 1, { x: 0, y: 0.4 }, actorType.SHIELD);
+    return SHIELD;
 }
+
 function make_freeze(p: position): actor {
     const FREEZE = make_actor(p, null, 1, { x: 0, y: 0.4 }, actorType.FREEZE);
     return FREEZE;
 }
-function count_type(actors: actor[], type: actorType)  {
-    const newFromType: actor[] = actors.filter((x) => x.type === type) ;
-    return newFromType.length ;
+
+function count_type(actors: actor[], type: actorType) {
+    const newFromType: actor[] = actors.filter((x) => x.type === type);
+    return newFromType.length;
 }
 
 export {
