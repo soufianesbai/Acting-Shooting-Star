@@ -17,19 +17,19 @@ terminal.grabInput(true);
 const player = A.make_player({ x: Math.floor(GRID_WIDTH / 2), y: GRID_HEIGHT });
 let world = W.make_world(player, []);
 
-let score = 0;
-let oldHealth = 10;
-let hits = 0;
-let heal = 0;
-let warningTime = 0;
-let healTime = 0;
-let level = 0;
+let score = 0 ;
+let oldHealth = 10 ;
+let hits = 0 ;
+let heal = 0 ;
+let warningTime = 0 ;
+let healTime = 0 ;
+let level = 0 ;
 const shieldDuration = 20000;
 let shieldTimeout: ReturnType<typeof setTimeout> | null = null;
 let shieldActive = false;
-let freezeActive = false;
+let freezeActive = false 
 const freezeDuration = 5000;
-let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
+let freezeTimeout: ReturnType<typeof setTimeout> | null = null ;
 
 const generateBorder = (width: number, height: number): string =>
     [
@@ -39,18 +39,18 @@ const generateBorder = (width: number, height: number): string =>
     ].join('\n');
 
 const printBorder = (width: number, height: number): void => {
-    terminal.moveTo(1, 1).white(generateBorder(width, height));
+    terminal.moveTo(0, 0).white(generateBorder(width, height));
 };
 
 
 // Function to render world efficiently (without flickering)
 function renderWorld(world: W.world) {
     terminal.clear();
-    printBorder(GRID_WIDTH, GRID_HEIGHT);
+    printBorder(GRID_WIDTH, GRID_HEIGHT );
 
 
     // Affichage du joueur
-    if (world.player.hasShield) {
+    if (world.player.hasShield ) {
         terminal.moveTo(world.player.location.x, world.player.location.y).blue('🛡️🚀');
     } else {
         terminal.moveTo(world.player.location.x, world.player.location.y).green('🚀');
@@ -60,71 +60,71 @@ function renderWorld(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.STONE) {
             terminal.moveTo(actor.location.x, actor.location.y).red('🪨');
-        } else if (actor.type === A.actorType.PLAYERBULLET) {
-            terminal.moveTo(actor.location.x, actor.location.y).white(" ' ");
-        } else if (actor.type === A.actorType.SHOOTERBULLET) {
-            terminal.moveTo(actor.location.x, actor.location.y).white(" • ");
-        } else if (actor.type === A.actorType.POWERUP) {
+        } else if (actor.type === A.actorType.PLAYERBULLET ) {
+            terminal.moveTo(actor.location.x, actor.location.y).white("' ");
+        } else if (actor.type === A.actorType.SHOOTERBULLET ) {
+            terminal.moveTo(actor.location.x, actor.location.y).white("• ");
+        } else if (actor.type === A.actorType.POWERUP ) {
             terminal.moveTo(actor.location.x, actor.location.y).blue('🧪');
-        } else if (actor.type === A.actorType.SHIELD) {
+        } else if (actor.type === A.actorType.SHIELD ) {
             terminal.moveTo(actor.location.x, actor.location.y).red('🛡️');
-        } else if (actor.type === A.actorType.SHOOTER) {
+        } else if (actor.type === A.actorType.SHOOTER ) {
             terminal.moveTo(actor.location.x, actor.location.y).red('👾');
-        } else if (actor.type === A.actorType.FREEZE) {
+        } else if (actor.type === A.actorType.FREEZE ) {
             terminal.moveTo(actor.location.x, actor.location.y).cyan('❄️ ');
         }
     });
 
-    if (score > 1000) { level = 3; }
-    else if (score > 500) { level = 2; }
-    else if (score > 200) { level = 1; }
+    if (score > 1000) { level = 3;  }
+    else if (score > 500) { level = 2;  }
+    else if (score > 200) { level = 1;  }
 
-    let healthDisplayer = (world.player.health < 10) ? (`${world.player.health} `) : `${world.player.health}`;
-    if (world.player.health < oldHealth) {
-        hits += oldHealth - world.player.health;
-        warningTime = 10;
-        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
+    let healthDisplayer = (world.player.health < 10 ) ? (`${world.player.health} `) : `${world.player.health}`;
+    if (world.player.health < oldHealth ) {
+        hits += oldHealth - world.player.health ;
+        warningTime = 10 ;
+        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m` ;
     }
-    else if (warningTime > 0) {
+    else if (warningTime > 0 ) {
         warningTime--;
-        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
+        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m` ;
     }
     else {
         hits = 0;
     }
 
-    if (world.player.health > oldHealth) {
-        heal += world.player.health - oldHealth;
+    if (world.player.health > oldHealth ) {
+        heal += world.player.health - oldHealth ;
         healTime = 10;
-        healthDisplayer += ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
+        healthDisplayer += ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m` ;
     }
-    else if (healTime > 0) {
-        healTime--;
-        healthDisplayer += ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
+    else if (healTime > 0 ) {
+        healTime-- ;
+        healthDisplayer += ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m` ;
     }
-    else {
-        heal = 0;
+    else  {
+        heal = 0 ;
     }
 
     oldHealth = world.player.health;
 
-    terminal.moveTo(1, GRID_HEIGHT + 2).green('╔══════════════════════════╗');
-    terminal.moveTo(1, GRID_HEIGHT + 3).green('║  Use ← → to move         ║');
-    terminal.moveTo(1, GRID_HEIGHT + 4).green('║  SPACE to shoot          ║');
-    terminal.moveTo(1, GRID_HEIGHT + 5).green('║  Q to quit               ║');
-    terminal.moveTo(1, GRID_HEIGHT + 6).green('╚══════════════════════════╝');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 2).red('╔═════════════════════════════╗');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}`);
+    terminal.moveTo(1, GRID_HEIGHT + 2).green('╔══════════════════════════╗') ;
+    terminal.moveTo(1, GRID_HEIGHT + 3).green('║  Use ← → to move         ║') ;
+    terminal.moveTo(1, GRID_HEIGHT + 4).green('║  SPACE to shoot          ║') ;
+    terminal.moveTo(1, GRID_HEIGHT + 5).green('║  Q to quit               ║') ;
+    terminal.moveTo(1, GRID_HEIGHT + 6).green('╚══════════════════════════╝') ;
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 2).red('╔═════════════════════════════╗') ;
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}`) ;
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 3).red('║');
     terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 4).red(`║  level: ${level}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 4).red('║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║                             ║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Freeze: ' + (freezeActive ? 'ACTIVE  ' : 'INACTIVE '));
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║                             ║') ;
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Freeze: ' + (freezeActive ? 'ACTIVE  ' : 'INACTIVE ')) ;
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 6).red('║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 7).red(`║  Score: ${Math.floor(score)}`);
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 7).red('║');
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 7).red(`║  Score: ${Math.floor(score)}`) ;
+    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 7).red('║') ;
 
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 8).red('╚═════════════════════════════╝');
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 8).red('╚═════════════════════════════╝') ;
 
     if (world.player.hasShield) {
         terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║  Shield: ACTIVE             ║');
@@ -137,152 +137,152 @@ function renderWorld(world: W.world) {
 
 // Handle keyboard input
 terminal.on('key', (name: string) => {
-    if (name === 'CTRL_C' || name === 'q') {
-        terminal.grabInput(false);
-        terminal.clear();
-        terminal.red.bold('\nGAME OVER !\n\n');
-        process.exit();
+    if (name === 'CTRL_C' || name === 'q' ) {
+        terminal.grabInput(false) ;
+        terminal.clear() ;
+        terminal.red.bold('\nGAME OVER !\n\n' );
+        process.exit() ; 
     }
 
-    if (name === 'LEFT') world.player.send({ key: 'move', params: [-1, 0] });
-    if (name === 'RIGHT') world.player.send({ key: 'move', params: [1, 0] });
-    if (name === 'SPACE' || name === ' ') {
-        world.player.send({ key: "shoot", params: [] });
+    if (name === 'LEFT') world.player.send({ key: 'move', params: [-1, 0] }) ;
+    if (name === 'RIGHT') world.player.send({ key: 'move', params: [1, 0] }) ;
+    if (name === 'SPACE' || name === ' ')  {
+        world.player.send({ key: "shoot", params: [] }) ;
     }
 });
 
 // Constrain player movement inside the grid
-function constrainToGrid(world: W.world): W.world {
-    world.actors.forEach((actor: A.actor) => {
-        if (actor.location.y <= 2 && actor.type === A.actorType.PLAYERBULLET) actor.health = 0;
-        if (actor.location.y >= GRID_HEIGHT) actor.health = 0;
-        actor.location.x = Math.max(2, Math.min(actor.location.x, GRID_WIDTH - 1));
+function constrainToGrid(world: W.world): W.world  {
+    world.actors.forEach((actor: A.actor) =>  {
+        if (actor.location.y <= 2 && actor.type === A.actorType.PLAYERBULLET) actor.health = 0 ;
+        if (actor.location.y >= GRID_HEIGHT) actor.health = 0 ;
+        actor.location.x = Math.max(2, Math.min(actor.location.x, GRID_WIDTH - 1)) ;
     });
-    world.player.location.x = Math.max(2, Math.min(world.player.location.x, GRID_WIDTH - 1));
-    return world;
+    world.player.location.x = Math.max(2, Math.min(world.player.location.x, GRID_WIDTH - 1)) 
+    return  world;
 }
 
 //generates a Stone at the top of the grid with an x close to the player 
-function generateStone(world: W.world) {
-    const X = world.player.location.x + Math.floor(Math.random() * 19) - 9;
-    const Y = Math.floor(2);
-    const newSTONE = A.make_stone({ x: X, y: Y });
-    world.include([newSTONE]);
+function generateStone(world: W.world ) {
+    const X = world.player.location.x + Math.floor(Math.random() * 19 ) - 9;
+    const Y = Math.floor(2 );
+    const newSTONE = A.make_stone({ x: X, y: Y } );
+    world.include([newSTONE] );
 }
 
 //generates a Shooter at the top of the grid with an x close to the player 
-function generateShooter(world: W.world) {
-    const X = world.player.location.x + Math.floor(Math.random() * 25) - 12;
-    const Y = Math.floor(2);
-    const newShooter = A.make_shooter({ x: X, y: Y });
-    world.include([newShooter]);
+function generateShooter(world: W.world ) {
+    const X = world.player.location.x + Math.floor(Math.random() * 25 ) - 12;
+    const Y = Math.floor(2 );
+    const newShooter = A.make_shooter({ x: X, y: Y } );
+    world.include([newShooter] );
 }
 
 //generates a ShooterBullet to all all Shooters in the world 
 
-function generate_shooterBullet(world: W.world) {
+function generate_shooterBullet(world: W.world ) {
     world.actors.forEach(actor => {
-        if (actor.type === A.actorType.SHOOTER) {
-            const bulletPos = { x: actor.location.x, y: actor.location.y + 1 };
-            const bullet = A.make_bullet(bulletPos, { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
-            world.include([bullet]);
+        if (actor.type === A.actorType.SHOOTER ) {
+            const bulletPos = { x: actor.location.x, y: actor.location.y + 1  };
+            const bullet = A.make_bullet(bulletPos,  { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
+            world.include([bullet]) ;
         }
     });
 }
 
 //generates magic portion at the top of the grid with a random x
-function generate_magicPortion(world: W.world) {
-    const X = Math.floor(Math.random() * GRID_WIDTH) + 1;
+function generate_magicPortion(world: W.world ) {
+    const X = Math.floor(Math.random() * GRID_WIDTH ) + 1;
     const Y = Math.floor(2);
-    const newmagicPortion = A.make_powerup({ x: X, y: Y });
-    world.include([newmagicPortion]);
+    const newmagicPortion = A.make_powerup({ x: X, y: Y } );
+    world.include([newmagicPortion] );
 }
 
 //generates shield portion at the top of the grid with a random x 
 
 function generate_shieldPortion(world: W.world) {
-    const X = Math.floor(Math.random() * GRID_WIDTH) + 1;
+    const X = Math.floor(Math.random() * GRID_WIDTH ) + 1;
     const Y = Math.floor(2);
-    const newshieldPortion = A.make_shield({ x: X, y: Y });
+    const newshieldPortion = A.make_shield({ x: X, y: Y } );
     world.include([newshieldPortion]);
 }
 
-function generate_freezePortion(world: W.world) {
+function generate_freezePortion(world: W.world ) {
     const X = Math.floor(Math.random() * GRID_WIDTH) + 1;
     const Y = Math.floor(2);
-    const newFreezePortion = A.make_freeze({ x: X, y: Y });
-    world.include([newFreezePortion]);
+    const newFreezePortion = A.make_freeze({ x: X, y: Y } );
+    world.include([newFreezePortion] );
 }
 
 let stoneSpawnRate = 1500; // Temps initial entre les spawns de stones
 //Boucle pour générer les stones selon la difficultés avec au plus 10 stones au meme tamps
 function spawnStones() {
     setTimeout(() => {
-        const stoneCount = world.actors.filter(actor => actor.type === A.actorType.STONE).length;
+        const stoneCount  = world.actors.filter(actor => actor.type === A.actorType.STONE).length;
 
-        if (stoneCount < 7) {  // Max 10 Stones simultanés
-            generateStone(world);
+        if (stoneCount < 7)  {  // Max 10 Stones simultanés
+             generateStone(world);
         }
 
         // Réduire progressivement le temps de spawn pour augmenter la difficulté
 
-        if (score > 1000) stoneSpawnRate = 500;
-        if (score > 500) stoneSpawnRate = 700;
-        if (score > 200) stoneSpawnRate = 1000;
+        if (score > 1000 ) stoneSpawnRate = 500;
+        if (score > 500 ) stoneSpawnRate = 700;
+        if (score > 200 ) stoneSpawnRate = 1000;
 
-        spawnStones();
-    }, stoneSpawnRate);
+        spawnStones() ;
+    }, stoneSpawnRate) ;
 }
 
-let shooterSpawnRate = 1500; // Temps initial entre les spawns de stones
+let shooterSpawnRate = 1500 ; // Temps initial entre les spawns de stones
 //Boucle pour générer les shooters selon la difficultés avec au plus 3 shooters au meme tamps
-function spawnShooters() {
-    setTimeout(() => {
+function spawnShooters()  {
+    setTimeout(() =>  {
 
         // Réduire progressivement le temps de spawn pour augmenter la difficulté
-        if (score > 500) {
+        if (score > 500 ) {
             // spawn de shooter à partir du level 2
             const shooterCount = world.actors.filter(actor => actor.type === A.actorType.SHOOTER).length;
-            if (shooterCount < 3) {  // Max 3 shooters simultanés
-                generateShooter(world);
+            if (shooterCount < 3 ) {  // Max 3 shooters simultanés
+                generateShooter(world) ;
             }
-            if (score > 1000) shooterSpawnRate = 1000;
+            if (score > 1000 ) shooterSpawnRate = 1000;
         }
 
-        spawnShooters();
-    }, shooterSpawnRate);
+        spawnShooters() ;
+    }, shooterSpawnRate) ;
 }
 
 //générer les shootersBullets 
-function spawnShootersBullets() {
-    setTimeout(() => {
-        generate_shooterBullet(world);
-        spawnShootersBullets();
-    }, 800);
+function spawnShootersBullets()  {
+    setTimeout(() =>  {
+        generate_shooterBullet(world) ;
+        spawnShootersBullets() ;
+    }, 800) ;
 }
 
 //Boucle pour générer les magic Portion 
-function spawnMagicPortions() {
-    setTimeout(() => {
+function spawnMagicPortions()  {
+    setTimeout(() =>  {
         const magicPortionCount = A.count_type(world.actors, A.actorType.POWERUP);
 
-        if (magicPortionCount < 1) {  // Max 1 magicPortion simultanés
-            generate_magicPortion(world);
+        if (magicPortionCount < 1)  {  // Max 1 magicPortion simultanés
+            generate_magicPortion(world) ;
         }
 
-        spawnMagicPortions();
-    }, 10000);
+        spawnMagicPortions() ;
+    }, 10000) ;
 }
 
-function spawnShieldPortions() {
-    setTimeout(() => {
+function spawnShieldPortions()  { 
+    setTimeout(() =>  { 
         // Ne compter que les ennemis (exclure les balles)
         const shieldCount = A.count_type(world.actors, A.actorType.SHIELD);
 
-        if (shieldCount < 1) {
-            generate_shieldPortion(world);
+        if (shieldCount < 1)  {
+            generate_shieldPortion(world) ;
         }
-        spawnShieldPortions();
+        spawnShieldPortions() ;
     }, 20000);
 }
 
@@ -313,15 +313,15 @@ function handleFreezeActivation(world: W.world) {
     }, freezeDuration);
 }
 
-function gameLoop() {
+function gameLoop()  {
     // Get the shield state before tick
     const hadShield = world.player.hasShield;
 
     // Update the world state
-    world = world.tick();
+    world = world.tick() ;
 
     const freezeCollided = world.actors.some(actor => actor.type === A.actorType.FREEZE && actor.isDead);
-    if (freezeCollided) {
+    if (freezeCollided)  {
         handleFreezeActivation(world);
     }
 
@@ -329,27 +329,27 @@ function gameLoop() {
     world = constrainToGrid(world);
 
     // Ensure shield state is consistent
-    if (hadShield && !world.player.hasShield) {
+    if (hadShield && !world.player.hasShield)  {
         world.player.hasShield = true;
     }
 
     // Handle shield activation and timer
-    if (world.player.hasShield && !shieldActive) {
+    if (world.player.hasShield && !shieldActive)  {
         shieldActive = true;
 
         if (shieldTimeout) {
-            clearTimeout(shieldTimeout);
+            clearTimeout(shieldTimeout) ;
         }
 
-        shieldTimeout = setTimeout(() => {
+        shieldTimeout = setTimeout(() =>  {
             // Deactivate shield directly on the player object
-            world.player.hasShield = false;
-            shieldActive = false;
+            world.player.hasShield = false ;
+            shieldActive = false ;
 
-        }, shieldDuration);
+        }, shieldDuration) ;
     }
 
-    renderWorld(world);
+    renderWorld(world) ;
 
     // Additional check in case shield state was changed during render
     if (hadShield && !world.player.hasShield && !shieldActive) {
@@ -357,21 +357,22 @@ function gameLoop() {
     }
 
     if (world.player.isDead) {
-        terminal.grabInput(false);
-        terminal.clear();
-        terminal.red.bold(`\nGAME OVER !\n`);
-        terminal.green.bold(`Your score : ${Math.floor(score)}s\n\n`);
-        process.exit();
+        terminal.grabInput(false) ;
+        terminal.clear() ;
+        terminal.red.bold(`\nGAME OVER !\n`) ;
+        terminal.green.bold(`Your score : ${Math.floor(score)}s\n\n`) ;
+        process.exit() ;
     }
 
-    setTimeout(gameLoop, 50);
+    setTimeout(gameLoop, 50) ;
 }
 
+
 // Start the game loop
-gameLoop();
-spawnStones();
-spawnShooters();
-spawnShootersBullets();
-spawnMagicPortions();
-spawnShieldPortions();
-spawnFreezePortions();
+gameLoop() ;
+spawnStones() ;
+spawnShooters() ;
+spawnShootersBullets() ;
+spawnMagicPortions() ;
+spawnShieldPortions() ;
+spawnFreezePortions() ;
