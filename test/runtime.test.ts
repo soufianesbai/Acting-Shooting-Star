@@ -2,16 +2,18 @@ import * as A from '#src/actor.js';
 import * as R from '#src/runtime.js';
 
 describe('make_world function', () => {
+  let player: A.actor;
   let testActor1: A.actor;
   let testActor2: A.actor;
   let testActor3: A.actor;
   let world: R.world;
 
   beforeEach(() => {
+    player = A.make_player({ x: 0, y: 0 })
     testActor1 = A.make_actor({ x: 0, y: 0 }, null);
     testActor2 = A.make_actor({ x: 1, y: 1 }, null);
     testActor3 = A.make_actor({ x: 0, y: 0 }, null);
-    world = R.make_world([testActor1, testActor2]);
+    world = R.make_world(player, [testActor1, testActor2]);
   });
 
   test('world creation', () => {
@@ -138,8 +140,8 @@ describe('make_world function', () => {
 
   test('actor creates new actors in the correct world', () => {
     const sharedActor = A.make_actor({ x: 0, y: 0 }, null);
-    const world1 = R.make_world([A.make_actor({ x: 0, y: 0 }, null)]);
-    const world2 = R.make_world([A.make_actor({ x: 0, y: 0 }, null)]);
+    const world1 = R.make_world(player, [A.make_actor({ x: 0, y: 0 }, null)]);
+    const world2 = R.make_world(player, [A.make_actor({ x: 0, y: 0 }, null)]);
 
     world1.actors[0].create(sharedActor);
     world2.actors[0].create(sharedActor);
@@ -149,7 +151,7 @@ describe('make_world function', () => {
   });
 
   test("make_world given empty list, makes 0 lenght list 'actors'", () => {
-    const world1 = R.make_world([]);
+    const world1 = R.make_world(player, []);
     expect(world1.actors).toHaveLength(0);
   });
 
@@ -178,7 +180,7 @@ describe('make_world function', () => {
       return originalSend.call(this, message);
     };
 
-    const world = R.make_world([actor1, actor2]);
+    const world = R.make_world(player, [actor1, actor2]);
     const newWorld = world.tick();
 
     expect(newWorld.actors).toHaveLength(1);
@@ -197,7 +199,7 @@ describe('make_world function', () => {
       return originalSend.call(this, message);
     };
 
-    const world = R.make_world([actor1]);
+    const world = R.make_world(player, [actor1]);
     const newWorld = world.tick();
 
     expect(newWorld.actors).toHaveLength(1);
