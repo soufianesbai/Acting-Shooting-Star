@@ -6,6 +6,7 @@ type world = {
   tick: () => world;  // Updates the world and returns a new updated version
   transmit: (messages: A.message[]) => void; // Sends a list of messages to all actors
   include: (newActors: A.actor[]) => void; // Adds new actors to the world
+  revert: (steps?: number) => world;
   added: A.actor[]; // Temporarily stores newly added actors before the next tick
 }
 
@@ -80,6 +81,13 @@ function make_world(player: A.actor, actors: A.actor[]): world {
 
       // Update the list of actors to be added in the next tick
       w.added = [...oldAdded, ...newActorswithCreate];
+    },
+
+    revert: (steps: number = 1): world => {
+      const revertedPlayer = A.revertActor(w.player, steps);
+      const revertedActors = w.actors.map(actor => A.revertActor(actor, steps));
+      const newWorld = make_world(revertedPlayer, revertedActors);
+      return newWorld;
     },
 
     added: [], // List of actors waiting to be added in the next tick

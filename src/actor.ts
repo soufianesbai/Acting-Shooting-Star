@@ -76,8 +76,7 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10, 
             // If the message is a "tick", update the actor and store the old version
             if (k === "tick") {
                 const updated: actor = a.update(a);
-                const newActor = make_actor(updated.location,
-                    make_actor(a.location, a.oldVersion, a.health), updated.health, updated.speed, a.type);
+                const newActor = make_actor(updated.location, make_actor(a.location, a.oldVersion, a.health), updated.health, updated.speed, a.type);
 
                 if (a.type === actorType.PLAYER) {
                     newActor.hasShield = a.hasShield;
@@ -257,6 +256,15 @@ function count_type(actors: actor[], type: actorType) {
     return newFromType.length;
 }
 
+function revertActor(a: actor, steps: number): actor {
+    let current = a;
+    while (steps > 0 && current.oldVersion != null) {
+        current = current.oldVersion;
+        steps--;
+    }
+    return current;
+}
+
 export {
     position,
     speed,
@@ -273,4 +281,5 @@ export {
     make_shield,
     make_freeze,
     count_type,
+    revertActor,
 };
