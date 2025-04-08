@@ -74,7 +74,7 @@ function make_world(player: A.actor, actors: A.actor[]): world {
 
       // Create a copy of each actor before adding them to avoid unwanted modifications
       const newActorswithCreate = newActors.map((actor: A.actor) => {
-        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.speed, actor.type); // Create a copy of the actor
+        const copy = A.make_actor(actor.location, actor, actor.health, actor.speed, actor.type); // Create a copy of the actor
         copy.create = (b: A.actor) => w.include([b]);  // Ensures the copied actor can create new actors
         return copy;
       });
@@ -86,6 +86,12 @@ function make_world(player: A.actor, actors: A.actor[]): world {
     revert: (steps: number = 1): world => {
       const revertedPlayer = A.revertActor(w.player, steps);
       const revertedActors = w.actors.map(actor => A.revertActor(actor, steps));
+
+      revertedPlayer.create = (a: A.actor) => w.include([a]);
+      revertedActors.forEach(actor => {
+        actor.create = (a: A.actor) => w.include([a]);
+      });
+
       const newWorld = make_world(revertedPlayer, revertedActors);
       return newWorld;
     },

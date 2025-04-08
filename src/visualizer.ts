@@ -132,22 +132,24 @@ function renderWorld(world: W.world) {
     terminal.moveTo(1, GRID_HEIGHT + 5).green('║  Q to quit               ║');
     terminal.moveTo(1, GRID_HEIGHT + 6).green('╚══════════════════════════╝');
     terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 2).red('╔═════════════════════════════╗');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}, Lives: ${renderLives(lives)}`);
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 3).red(`║  Lives: ${renderLives(lives)}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 3).red('║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 4).red(`║  level: ${level}`);
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 4).red(`║  Health: ${healthDisplayer}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 4).red('║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║                             ║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red(`║  Score: ${Math.floor(score)}`);
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 6).red('║');
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red(`║  level: ${level}`);
+    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 5).red('║');
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║                             ║');
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 7).red(`║  Score: ${Math.floor(score)}`);
+    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 7).red('║');
 
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 7).red('╚═════════════════════════════╝');
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 8).red('╚═════════════════════════════╝');
 
     if (world.player.hasShield) {
-        terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║  Shield:');
-        terminal.moveTo(GRID_WIDTH - 18, GRID_HEIGHT + 5).green('ACTIVE');
+        terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Shield:');
+        terminal.moveTo(GRID_WIDTH - 18, GRID_HEIGHT + 6).green('ACTIVE');
 
     } else {
-        terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║  Shield: INACTIVE           ║');
+        terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Shield: INACTIVE           ║');
     }
 }
 
@@ -165,6 +167,10 @@ terminal.on('key', (name: string) => {
     if (name === 'RIGHT') world.player.send({ key: 'move', params: [1, 0] });
     if (name === 'SPACE' || name === ' ') {
         world.player.send({ key: "shoot", params: [] });
+    }
+    if (name === 't' || name === 'T') {
+        world = world.revert(1);
+        renderWorld(world);
     }
 });
 

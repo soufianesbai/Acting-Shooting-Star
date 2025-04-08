@@ -47,7 +47,8 @@ function paramToPosition(param: any[]): position {
 }
 
 // Creates a new actor with the specified position, previous version, and health
-function make_actor(p: position, oldVersion: actor | null, health: number = 10, v: speed = { x: 0, y: 0 }, type: actorType = actorType.ANY): actor {
+function make_actor(p: position, oldVersion: actor | null, health: number = 10,
+    v: speed = { x: 0, y: 0 }, type: actorType = actorType.ANY): actor {
     const a: actor = {
         type: type,
         location: p, // Set initial position
@@ -76,7 +77,9 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10, 
             // If the message is a "tick", update the actor and store the old version
             if (k === "tick") {
                 const updated: actor = a.update(a);
-                const newActor = make_actor(updated.location, make_actor(a.location, a.oldVersion, a.health), updated.health, updated.speed, a.type);
+                const newActor = make_actor(updated.location,
+                    make_actor(a.location, a, a.health), updated.health,
+                    updated.speed, a.type);
 
                 if (a.type === actorType.PLAYER) {
                     newActor.hasShield = a.hasShield;
@@ -135,7 +138,7 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10, 
     const move = (a: actor, movement: position): actor => {
         if (a.type === actorType.PLAYER)
             movement.y = 0;
-        return make_actor(position_add(a.location, movement), a.oldVersion, a.health, a.speed, a.type);
+        return make_actor(position_add(a.location, movement), a, a.health, a.speed, a.type);
     };
 
     // Collide function: handles collision with another actor
@@ -155,7 +158,7 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10, 
         }
 
         // Create a new actor at the new position with reduced health
-        return make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type); // Return the updated actor
+        return make_actor(a.location, a, newHealth, a.speed, a.type); // Return the updated actor
     };
 
     const shoot = (a: actor): actor => {
@@ -171,33 +174,33 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10, 
 
     const heal = (a: actor): actor => {
         const newHealth = Math.min(a.health + 1, 10);
-        return make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type);
+        return make_actor(a.location, a, newHealth, a.speed, a.type);
     };
 
     const freeze = (a: actor): actor => {
         if (a.type === actorType.STONE || a.type === actorType.SHOOTER) {
-            return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0 }, a.type);
+            return make_actor(a.location, a, a.health, { x: 0, y: 0 }, a.type);
         }
         return a;
     };
 
     const unfreeze = (a: actor): actor => {
         if (a.type === actorType.STONE) {
-            return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0.4 }, a.type);
+            return make_actor(a.location, a, a.health, { x: 0, y: 0.4 }, a.type);
         } else if (a.type === actorType.SHOOTER) {
-            return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0.3 }, a.type);
+            return make_actor(a.location, a, a.health, { x: 0, y: 0.3 }, a.type);
         }
         return a;
     };
 
     const activateShield = (a: actor): actor => {
-        const updatedPlayer = make_actor(a.location, a.oldVersion, a.health, a.speed, a.type);
+        const updatedPlayer = make_actor(a.location, a, a.health, a.speed, a.type);
         updatedPlayer.hasShield = true;
         return updatedPlayer;
     };
 
     const deactivateShield = (a: actor): actor => {
-        const updatedPlayer = make_actor(a.location, a.oldVersion, a.health, a.speed, a.type);
+        const updatedPlayer = make_actor(a.location, a, a.health, a.speed, a.type);
         updatedPlayer.hasShield = false;
         return updatedPlayer;
     };
