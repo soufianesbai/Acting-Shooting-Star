@@ -393,24 +393,6 @@ function gameLoop() {
     }
 
     if (world.player.isDead) {
-
-    
-        // Restaure l'état du monde au dernier checkpoint
-        if (lastCheckpoint) {
-            world = W.cloneWorld(lastCheckpoint);  // Charge le dernier checkpoint
-            score = lastLevel === 1 ? 201 : lastLevel === 2 ? 501 : lastLevel === 3 ? 1001 : 0;  // Réinitialise le score à celui du niveau sauvegardé
-            renderWorld(world);  // Redessine le monde après restauration
-        } else {
-            terminal.grabInput(false);
-            terminal.clear();
-            terminal.red.bold(`\nGAME OVER !\n`);
-            terminal.green.bold(`Your score : ${score}s\n\n`);
-            terminal.green.bold(`No checkpoint found! Starting new game.\n`);
-            process.exit();  // Si aucun checkpoint n'est disponible, termine le jeu
-        }
-    }
-
-    if (world.player.isDead) {
         if (lives > 1 && checkpoint && checkpoint.level > 0) {
             lives--;  
             terminal.grabInput(false);
