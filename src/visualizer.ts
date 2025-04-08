@@ -4,8 +4,8 @@ const terminalKit = require('terminal-kit');
 const terminal = terminalKit.terminal;
 type Timeout = ReturnType<typeof setTimeout>;
 
-import * as A from '../src/actor.js';
-import * as W from '../src/runtime.js';
+import * as A from '#src/actor.js';
+import * as W from '#src/runtime.js';
 
 const GRID_WIDTH = 60;
 const GRID_HEIGHT = 34;
@@ -82,9 +82,7 @@ function renderWorld(world: W.world) {
             terminal.moveTo(actor.location.x, actor.location.y).cyan('❄️');
         }
     });
-
-    let previousLevel = level;
-
+ 
     if (score > 1000) { level = 3; }
     else if (score > 500) { level = 2; }
     else if (score > 200) { level = 1; }
@@ -411,7 +409,7 @@ function gameLoop() {
         }
     }
 
-    setTimeout(gameLoop, 100);
+    setTimeout(gameLoop, 50);
 }
 
 // Start the game loop
