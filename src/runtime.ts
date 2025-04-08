@@ -7,7 +7,9 @@ type world = {
   transmit: (messages: A.message[]) => void; // Sends a list of messages to all actors
   include: (newActors: A.actor[]) => void; // Adds new actors to the world
   revert: (steps?: number) => world;
-  added: A.actor[]; // Temporarily stores newly added actors before the next tick
+  added: A.actor[], // Temporarily stores newly added actors before the next tick
+  back: boolean,
+  switch: () => void;
 }
 
 function make_world(player: A.actor, actors: A.actor[]): world {
@@ -21,37 +23,46 @@ function make_world(player: A.actor, actors: A.actor[]): world {
 
     // Modified tick function to include collision handling
     tick: (): world => {
-      const hadShield = w.player.hasShield;
+      if (w.back) {
+        return w.revert(1);
+      } else {
+        const hadShield = w.player.hasShield;
 
-      const updatedPlayer = w.player.send({ key: "tick", params: [] });
-      if (updatedPlayer === undefined)
-        throw new Error("Player died");
+        const updatedPlayer = w.player.send({ key: "tick", params: [] });
+        if (updatedPlayer === undefined)
+          throw new Error("Player died");
 
-      // Update all actors by sending them the "tick" message
-      const updatedActors = w.actors.map(actor => {
-        const newActor = actor.send({ key: "tick", params: [] });
-        return newActor ?? actor;
-      });
+        // Update all actors by sending them the "tick" message
+        const updatedActors = w.actors.map(actor => {
+          const newActor = actor.send({ key: "tick", params: [] });
+          return newActor ?? actor;
+        });
 
-      let livingActors = updatedActors.filter(actor => !actor.isDead);
+        let livingActors = updatedActors.filter(actor => !actor.isDead);
 
-      // Filter out dead actors
-      livingActors = [...livingActors, ...w.added];
+        // Filter out dead actors
+        livingActors = [...livingActors, ...w.added];
 
-      // First, detect collisions between actors
-      handleCollisions(updatedPlayer, livingActors);
+        // Handle collisions between actors
+        handleCollisions(updatedPlayer, livingActors);
 
-      livingActors.forEach((a => {
-        a.send({ key: "move", params: [a.speed.x, a.speed.y] });
-      }));
+        livingActors.forEach((a => {
+          a.send({ key: "move", params: [a.speed.x, a.speed.y] });
+        }));
 
-      // Create a new world with the living actors and the new ones
-      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors);
+        updatedPlayer.create = (a: A.actor) => w.include([a]);
+        livingActors.forEach((a: A.actor) => {
+          a.create = (b: A.actor) => w.include([b]);
+        });
 
-      const shouldHaveShield = hadShield || updatedPlayer.hasShield;
-      worldWithUpdatedActors.player.hasShield = shouldHaveShield;
+        // Create a new world with the living actors and the new ones
+        const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors);
 
-      return worldWithUpdatedActors;
+        const shouldHaveShield = hadShield || updatedPlayer.hasShield;
+        worldWithUpdatedActors.player.hasShield = shouldHaveShield;
+
+        return worldWithUpdatedActors;
+      }
     },
 
 
@@ -74,7 +85,7 @@ function make_world(player: A.actor, actors: A.actor[]): world {
 
       // Create a copy of each actor before adding them to avoid unwanted modifications
       const newActorswithCreate = newActors.map((actor: A.actor) => {
-        const copy = A.make_actor(actor.location, actor, actor.health, actor.speed, actor.type); // Create a copy of the actor
+        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.speed, actor.type); // Create a copy of the actor
         copy.create = (b: A.actor) => w.include([b]);  // Ensures the copied actor can create new actors
         return copy;
       });
@@ -97,6 +108,12 @@ function make_world(player: A.actor, actors: A.actor[]): world {
     },
 
     added: [], // List of actors waiting to be added in the next tick
+
+    back: false,
+
+    switch: (): void => {
+      w.back = !w.back;
+    }
   };
 
   w.player.create = (b: A.actor) => w.include([b]);
@@ -104,15 +121,6 @@ function make_world(player: A.actor, actors: A.actor[]): world {
   return w;
 }
 
-/**
- * Detects collisions between actors in the world
- * 
- * This function compares the positions of all actors and returns pairs of
- * actors that are located at the same position, indicating a collision.
- * 
- * @param actors - Array of actors to check for collisions
- * @returns Array of actor pairs that are colliding
- */
 function detectCollisions(actors: A.actor[]): [A.actor, A.actor][] {
   // Generate all possible pairs of actors
   const generatePairs = (xs: A.actor[]): [A.actor, A.actor][] =>
@@ -222,7 +230,6 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
     }
   });
 }
-
 
 export {
   world,

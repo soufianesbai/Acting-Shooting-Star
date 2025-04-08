@@ -41,9 +41,9 @@ let checkpoint: Checkpoint | null = null;
 
 const generateBorder = (width: number, height: number): string =>
     [
-        `╔${'═'.repeat(width - 1)}╗`, // Ligne du haut
-        ...Array.from({ length: height - 1 }, () => `║${' '.repeat(width - 1)}║`), // Lignes du milieu
-        `╚${'═'.repeat(width - 1)}╝` // Ligne du bas
+        `╔${'═'.repeat(width - 1)}╗`, 
+        ...Array.from({ length: height - 1 }, () => `║${' '.repeat(width - 1)}║`), 
+        `╚${'═'.repeat(width - 1)}╝` 
     ].join('\n');
 
 const printBorder = (width: number, height: number): void => {
@@ -51,20 +51,20 @@ const printBorder = (width: number, height: number): void => {
 };
 
 
-// Function to render world efficiently (without flickering)
+// Function to render world efficiently 
 function renderWorld(world: W.world) {
     terminal.clear();
     printBorder(GRID_WIDTH, GRID_HEIGHT);
 
 
-    // Affichage du joueur
+    // Displaying the player
     if (world.player.hasShield) {
         terminal.moveTo(world.player.location.x, world.player.location.y).blue('🛡️🚀');
     } else {
         terminal.moveTo(world.player.location.x, world.player.location.y).green('🚀');
     }
 
-    // Affichage des ennemis
+    // Displaying other actors
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.STONE) {
             terminal.moveTo(actor.location.x, actor.location.y).red('🪨');
@@ -169,9 +169,13 @@ terminal.on('key', (name: string) => {
         world.player.send({ key: "shoot", params: [] });
     }
     if (name === 't' || name === 'T') {
-        world = world.revert(1);
+        world = world.revert(5);
         renderWorld(world);
     }
+
+    if (name === "r" || name === "R") {
+        world.switch(); 
+      }
 });
 
 function renderLives(lives: number): string {
@@ -224,7 +228,7 @@ function generate_shooterBullet(world: W.world) {
     });
 }
 
-//generates magic portion at the top of the grid with a random x
+//generates power up at the top of the grid with a random x
 function generate_magicPortion(world: W.world) {
     const X = Math.floor(Math.random() * GRID_WIDTH) + 1;
     const Y = Math.floor(2);
@@ -232,8 +236,7 @@ function generate_magicPortion(world: W.world) {
     world.include([newmagicPortion]);
 }
 
-//generates shield portion at the top of the grid with a random x 
-
+//generates shield at the top of the grid with a random x 
 function generate_shieldPortion(world: W.world) {
     const X = Math.floor(Math.random() * GRID_WIDTH) + 1;
     const Y = Math.floor(2);
@@ -248,17 +251,15 @@ function generate_freezePortion(world: W.world) {
     world.include([newFreezePortion]);
 }
 
-let stoneSpawnRate = 1500; // Temps initial entre les spawns de stones
-//Boucle pour générer les stones selon la difficultés avec au plus 10 stones au meme tamps
+let stoneSpawnRate = 1500; 
+
 function spawnStones() {
     setTimeout(() => {
         const stoneCount = world.actors.filter(actor => actor.type === A.actorType.STONE).length;
 
-        if (stoneCount < 7) {  // Max 7 Stones simultanés
+        if (stoneCount < 7) {  
             generateStone(world);
         }
-
-        // Réduire progressivement le temps de spawn pour augmenter la difficulté
 
         if (score > 1000) stoneSpawnRate = 500;
         if (score > 500) stoneSpawnRate = 700;
@@ -268,16 +269,14 @@ function spawnStones() {
     }, stoneSpawnRate);
 }
 
-let shooterSpawnRate = 1500; // Temps initial entre les spawns de stones
-//Boucle pour générer les shooters selon la difficultés avec au plus 3 shooters au meme tamps
+let shooterSpawnRate = 1500; 
+
 function spawnShooters() {
     setTimeout(() => {
 
-        // Réduire progressivement le temps de spawn pour augmenter la difficulté
         if (score > 500) {
-            // spawn de shooter à partir du level 2
             const shooterCount = world.actors.filter(actor => actor.type === A.actorType.SHOOTER).length;
-            if (shooterCount < 3) {  // Max 3 shooters simultanés
+            if (shooterCount < 3) {  
                 generateShooter(world);
             }
             if (score > 1000) shooterSpawnRate = 1000;
@@ -287,7 +286,7 @@ function spawnShooters() {
     }, shooterSpawnRate);
 }
 
-//générer les shootersBullets 
+//generate shootersBullets 
 function spawnShootersBullets() {
     setTimeout(() => {
         generate_shooterBullet(world);
@@ -295,12 +294,12 @@ function spawnShootersBullets() {
     }, 800);
 }
 
-//Boucle pour générer les magic Portion 
+//generate MagicPortions 
 function spawnMagicPortions() {
     setTimeout(() => {
         const magicPortionCount = A.count_type(world.actors, A.actorType.POWERUP);
 
-        if (magicPortionCount < 1) {  // Max 1 magicPortion simultanés
+        if (magicPortionCount < 1) {  
             generate_magicPortion(world);
         }
 
@@ -310,7 +309,6 @@ function spawnMagicPortions() {
 
 function spawnShieldPortions() {
     setTimeout(() => {
-        // Ne compter que les ennemis (exclure les balles)
         const shieldCount = A.count_type(world.actors, A.actorType.SHIELD);
 
         if (shieldCount < 1) {
@@ -413,7 +411,7 @@ function gameLoop() {
         }
     }
 
-    setTimeout(gameLoop, 50);
+    setTimeout(gameLoop, 100);
 }
 
 // Start the game loop

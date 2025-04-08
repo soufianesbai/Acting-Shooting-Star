@@ -78,8 +78,7 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10,
             if (k === "tick") {
                 const updated: actor = a.update(a);
                 const newActor = make_actor(updated.location,
-                    make_actor(a.location, a, a.health), updated.health,
-                    updated.speed, a.type);
+                    a, updated.health, updated.speed, a.type);
 
                 if (a.type === actorType.PLAYER) {
                     newActor.hasShield = a.hasShield;
@@ -206,7 +205,6 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10,
     };
 
     // Assign actions to the actor
-    a.actions.shoot = shoot;
     a.actions.move = move;
     a.actions.collide = collide;
     a.actions.heal = heal;
@@ -261,7 +259,7 @@ function count_type(actors: actor[], type: actorType) {
 
 function revertActor(a: actor, steps: number): actor {
     let current = a;
-    while (steps > 0 && current.oldVersion !== null) {
+    while (steps > 0 && current.oldVersion != null) {
         current = current.oldVersion;
         steps--;
     }
