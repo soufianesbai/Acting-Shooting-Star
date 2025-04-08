@@ -258,7 +258,7 @@ function count_type(actors: actor[], type: actorType) {
 
 function revertActor(a: actor, steps: number): actor {
     let current = a;
-    while (steps > 0 && current.oldVersion != null) {
+    while (steps > 0 && current.oldVersion !== null) {
         current = current.oldVersion;
         steps--;
     }
