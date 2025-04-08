@@ -256,6 +256,15 @@ function count_type(actors: actor[], type: actorType) {
     return newFromType.length;
 }
 
+function revertActor(a: actor, steps: number): actor {
+    let current = a;
+    while (steps > 0 && current.oldVersion !== null) {
+        current = current.oldVersion;
+        steps--;
+    }
+    return current;
+}
+
 export {
     position,
     speed,
@@ -272,4 +281,5 @@ export {
     make_shield,
     make_freeze,
     count_type,
+    revertActor,
 };

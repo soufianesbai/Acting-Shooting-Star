@@ -29,9 +29,15 @@ let shieldActive = false;
 let freezeActive = false;
 const freezeDuration = 5000;
 let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
+let lives = 3;
 
-let lastCheckpoint = world;
-let lastLevel = 0;
+type Checkpoint = {
+    world: W.world;
+    score: number;
+    level: number;
+};
+
+let checkpoint: Checkpoint | null = null;
 
 const generateBorder = (width: number, height: number): string =>
     [
@@ -83,10 +89,13 @@ function renderWorld(world: W.world) {
     else if (score > 500) { level = 2; }
     else if (score > 200) { level = 1; }
 
-    if (level !== previousLevel) {
-        lastCheckpoint = W.cloneWorld(world); // on sauvegarde une copie complète du monde
-        lastLevel = level;
-      }
+    if (!checkpoint || level > checkpoint.level) {
+        checkpoint = {
+            world: world,
+            score: score,
+            level: level
+        };
+    }
 
     let healthDisplayer = (world.player.health < 10) ? (`${world.player.health} `) : `${world.player.health}`;
     if (world.player.health < oldHealth) {
@@ -123,20 +132,19 @@ function renderWorld(world: W.world) {
     terminal.moveTo(1, GRID_HEIGHT + 5).green('║  Q to quit               ║');
     terminal.moveTo(1, GRID_HEIGHT + 6).green('╚══════════════════════════╝');
     terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 2).red('╔═════════════════════════════╗');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}`);
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 3).red(`║  Health: ${healthDisplayer}, Lives: ${renderLives(lives)}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 3).red('║');
     terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 4).red(`║  level: ${level}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 4).red('║');
     terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║                             ║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Freeze: ' + (freezeActive ? 'ACTIVE  ' : 'INACTIVE '));
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red(`║  Score: ${Math.floor(score)}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 6).red('║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 7).red(`║  Score: ${Math.floor(score)}`);
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 7).red('║');
 
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 8).red('╚═════════════════════════════╝');
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 7).red('╚═════════════════════════════╝');
 
     if (world.player.hasShield) {
-        terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║  Shield: ACTIVE             ║');
+        terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║  Shield:');
+        terminal.moveTo(GRID_WIDTH - 18, GRID_HEIGHT + 5).green('ACTIVE');
 
     } else {
         terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red('║  Shield: INACTIVE           ║');
@@ -158,12 +166,18 @@ terminal.on('key', (name: string) => {
     if (name === 'SPACE' || name === ' ') {
         world.player.send({ key: "shoot", params: [] });
     }
-    if (name === 'z' && lastCheckpoint) {
-        world = W.cloneWorld(lastCheckpoint); // on restaure le monde
-        score = lastLevel === 1 ? 201 : lastLevel === 2 ? 501 : lastLevel === 3 ? 1001 : 0;
-        renderWorld(world); // redraw
-    }
 });
+
+function renderLives(lives: number): string {
+    const fullHeart = '❤️';
+    const emptyHeart = ' ';
+    let hearts = '';
+    for (let i = 1; i <= 3; i++) {
+      hearts += (i <= lives) ? fullHeart : emptyHeart;
+      hearts += ' ';  
+    }
+    return hearts.trim();
+  }
 
 // Constrain player movement inside the grid
 function constrainToGrid(world: W.world): W.world {
@@ -389,7 +403,27 @@ function gameLoop() {
             process.exit();  // Si aucun checkpoint n'est disponible, termine le jeu
         }
     }
-    
+
+    if (world.player.isDead) {
+        if (lives > 1 && checkpoint && checkpoint.level > 0) {
+            lives--;  
+            terminal.grabInput(false);
+            terminal.clear();
+            terminal.red.bold(`\nRESTARTING FROM LEVEL ${checkpoint.level} CHECKPOINT...\n`);
+            terminal.yellow.bold(`Lives remaining: ${lives}\n`);
+            world = checkpoint.world;
+            score = checkpoint.score;
+            world.player.health = 10;
+            setTimeout(gameLoop, 1000);
+            return;
+        } else {
+            terminal.grabInput(false);
+            terminal.clear();
+            terminal.red.bold('\nGAME OVER !\n');
+            terminal.green.bold(`Your score: ${score}s\n\n`);
+            process.exit();
+        }
+    }
 
     setTimeout(gameLoop, 50);
 }
