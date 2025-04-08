@@ -209,9 +209,46 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
   });
 }
 
+function cloneWorld(original: world): world {
+  const clonedPlayer = A.make_actor(
+    { ...original.player.location },
+    original.player.oldVersion ? { ...original.player.oldVersion } : null,
+    original.player.health,
+    { ...original.player.speed },
+    original.player.type
+  );
+  clonedPlayer.hasShield = original.player.hasShield;
+  clonedPlayer.create = (a: A.actor) => clonedWorld.include([a]); // placeholder
+
+  const allActors = [...original.actors, ...original.added];
+  const clonedActors = allActors.map(actor => {
+    const clone = A.make_actor(
+      { ...actor.location },
+      actor.oldVersion ? { ...actor.oldVersion } : null,
+      actor.health,
+      { ...actor.speed },
+      actor.type
+    );
+    clone.hasShield = actor.hasShield;
+    return clone;
+  });
+
+  // Crée le nouveau monde avec les clones
+  const clonedWorld = make_world(clonedPlayer, clonedActors);
+
+  // Corrige le lien de create sur le clonedPlayer (après création)
+  clonedPlayer.create = (a: A.actor) => clonedWorld.include([a]);
+
+  return clonedWorld;
+}
+
+
+
+
 export {
   world,
   make_world,
   detectCollisions,
   handleCollisions,
+  cloneWorld,
 };

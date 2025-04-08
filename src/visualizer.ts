@@ -30,6 +30,9 @@ let freezeActive = false;
 const freezeDuration = 5000;
 let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
 
+let lastCheckpoint = world;
+let lastLevel = 0;
+
 const generateBorder = (width: number, height: number): string =>
     [
         `╔${'═'.repeat(width - 1)}╗`, // Ligne du haut
@@ -70,13 +73,20 @@ function renderWorld(world: W.world) {
         } else if (actor.type === A.actorType.SHOOTER) {
             terminal.moveTo(actor.location.x, actor.location.y).red('👾');
         } else if (actor.type === A.actorType.FREEZE) {
-            terminal.moveTo(actor.location.x, actor.location.y).cyan('❄️ ');
+            terminal.moveTo(actor.location.x, actor.location.y).cyan('❄️');
         }
     });
+
+    let previousLevel = level;
 
     if (score > 1000) { level = 3; }
     else if (score > 500) { level = 2; }
     else if (score > 200) { level = 1; }
+
+    if (level !== previousLevel) {
+        lastCheckpoint = W.cloneWorld(world); // on sauvegarde une copie complète du monde
+        lastLevel = level;
+      }
 
     let healthDisplayer = (world.player.health < 10) ? (`${world.player.health} `) : `${world.player.health}`;
     if (world.player.health < oldHealth) {
@@ -147,6 +157,11 @@ terminal.on('key', (name: string) => {
     if (name === 'RIGHT') world.player.send({ key: 'move', params: [1, 0] });
     if (name === 'SPACE' || name === ' ') {
         world.player.send({ key: "shoot", params: [] });
+    }
+    if (name === 'z' && lastCheckpoint) {
+        world = W.cloneWorld(lastCheckpoint); // on restaure le monde
+        score = lastLevel === 1 ? 201 : lastLevel === 2 ? 501 : lastLevel === 3 ? 1001 : 0;
+        renderWorld(world); // redraw
     }
 });
 
@@ -219,7 +234,7 @@ function spawnStones() {
     setTimeout(() => {
         const stoneCount = world.actors.filter(actor => actor.type === A.actorType.STONE).length;
 
-        if (stoneCount < 7) {  // Max 10 Stones simultanés
+        if (stoneCount < 7) {  // Max 7 Stones simultanés
             generateStone(world);
         }
 
@@ -312,6 +327,8 @@ function handleFreezeActivation(world: W.world) {
     }, freezeDuration);
 }
 
+
+
 function gameLoop() {
     // Get the shield state before tick
     const hadShield = world.player.hasShield;
@@ -356,12 +373,23 @@ function gameLoop() {
     }
 
     if (world.player.isDead) {
-        terminal.grabInput(false);
-        terminal.clear();
-        terminal.red.bold(`\nGAME OVER !\n`);
-        terminal.green.bold(`Your score : ${score}s\n\n`);
-        process.exit();
+
+    
+        // Restaure l'état du monde au dernier checkpoint
+        if (lastCheckpoint) {
+            world = W.cloneWorld(lastCheckpoint);  // Charge le dernier checkpoint
+            score = lastLevel === 1 ? 201 : lastLevel === 2 ? 501 : lastLevel === 3 ? 1001 : 0;  // Réinitialise le score à celui du niveau sauvegardé
+            renderWorld(world);  // Redessine le monde après restauration
+        } else {
+            terminal.grabInput(false);
+            terminal.clear();
+            terminal.red.bold(`\nGAME OVER !\n`);
+            terminal.green.bold(`Your score : ${score}s\n\n`);
+            terminal.green.bold(`No checkpoint found! Starting new game.\n`);
+            process.exit();  // Si aucun checkpoint n'est disponible, termine le jeu
+        }
     }
+    
 
     setTimeout(gameLoop, 50);
 }
