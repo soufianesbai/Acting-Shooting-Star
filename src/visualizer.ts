@@ -170,10 +170,6 @@ terminal.on('key', (name: string) => {
         world = world.revert(5);
         renderWorld(world);
     }
-
-    if (name === "r" || name === "R") {
-        world.switch(); 
-      }
 });
 
 function renderLives(lives: number): string {
