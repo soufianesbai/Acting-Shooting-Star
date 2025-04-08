@@ -76,7 +76,8 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10, 
             // If the message is a "tick", update the actor and store the old version
             if (k === "tick") {
                 const updated: actor = a.update(a);
-                const newActor = make_actor(updated.location, make_actor(a.location, a.oldVersion, a.health), updated.health, updated.speed, a.type);
+                const newActor = make_actor(updated.location,
+                    make_actor(a.location, a.oldVersion, a.health), updated.health, updated.speed, a.type);
 
                 if (a.type === actorType.PLAYER) {
                     newActor.hasShield = a.hasShield;
