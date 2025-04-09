@@ -106,6 +106,10 @@ function make_world(player: A.actor, actors: A.actor[]): world {
     added: [], // List of actors waiting to be added in the next tick
   };
 
+  // boss: (): world => {
+    
+  // }
+
   w.player.create = (b: A.actor) => w.include([b]);
 
   return w;
@@ -212,7 +216,7 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
     if (playerBullet) {
       // Determine the other actor
       const otherActor = player === a1 ? a2 : a1;
-      if (otherActor.type === A.actorType.SHOOTER || otherActor.type === A.actorType.STONE || otherActor.type === A.actorType.SHOOTERBULLET) {
+      if (otherActor.type === A.actorType.SHOOTER || otherActor.type === A.actorType.STONE || otherActor.type === A.actorType.SHOOTERBULLET || otherActor.type === A.actorType.BOSS) {
         // Send collide to both
         playerBullet.send({ key: "collide", params: [] });
         otherActor.send({ key: "collide", params: [] });
