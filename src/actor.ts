@@ -258,7 +258,7 @@ function make_boss(p: position): actor {
     return boss;
 }
 
-function count_type(actors: actor[], type: actorType) {
+function count_type(actors: actor[], type: actorType): number {
     const newFromType: actor[] = actors.filter((x) => x.type === type);
     return newFromType.length;
 }

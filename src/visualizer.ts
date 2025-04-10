@@ -269,7 +269,7 @@ function generate_boss_bullet(world: W.world) {
             const bullet2 = A.make_bullet(bullet2Pos, { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
             const bullet3Pos = { x: actor.location.x - 3, y: actor.location.y + 1 };
             const bullet3 = A.make_bullet(bullet3Pos, { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
-            world.include([/*bullet1,*/ bullet2, bullet3]);
+            world.include([bullet1, bullet2, bullet3]);
         }
     });
 }
@@ -291,16 +291,16 @@ function moveBoss(world: W.world) {
     if (X < 0) {
         world.actors.forEach(actor => {
             if (actor.type === A.actorType.BOSS) {
-                actor.send({ key: 'move', params: [0.5, 0] })
+                actor.send({ key: 'move', params: [0.5, 0] });
             }
-        })
+        });
     }
     else if (X > 0) {
         world.actors.forEach(actor => {
             if (actor.type === A.actorType.BOSS) {
-                actor.send({ key: 'move', params: [-0.5, 0] })
+                actor.send({ key: 'move', params: [-0.5, 0] });
             }
-        })
+        });
     }
 }
 
