@@ -31,6 +31,8 @@ const freezeDuration = 5000;
 let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
 let lives = 3;
 let boss = false;
+let counter = 0;
+let timer = true;
 
 type Checkpoint = {
     world: W.world;
@@ -255,7 +257,7 @@ function generate_freezePortion(world: W.world) {
 
 function generate_boss(world: W.world) {
     const X = GRID_WIDTH / 2;
-    const Y = 2;
+    const Y = 6;
     const boss = A.make_boss({ x: X, y: Y });
     world.include([boss]);
 }
@@ -412,7 +414,6 @@ function gameLoop() {
 
     // Update the world state
 
-
     const freezeCollided = world.actors.some(actor => actor.type === A.actorType.FREEZE && actor.isDead);
     if (freezeCollided) {
         handleFreezeActivation(world);
@@ -477,17 +478,28 @@ function gameLoop() {
             generate_boss(world);
         else{
             moveBoss(world);
-            spawnBossBullets();
+            if (counter <= 10 && timer){
+                spawnBossBullets();
+                counter++;
+            }
+            else if (counter === 11){
+                timer = false;
+                counter--;
+            }
+            else if (counter < 0){
+                counter = 0;
+                timer = true;
+            }
         }
         const filteredActors = world.actors.filter(actor => {
             return actor.type === A.actorType.BOSS || actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET;
         });
         world.actors = filteredActors;
-        setTimeout(gameLoop, 50);      
+        setTimeout(gameLoop , 50);
     }
     else {
         world = world.tick();
-        setTimeout(gameLoop, 50);
+        setTimeout(gameLoop , 50);
     }
 }
 
