@@ -6,6 +6,7 @@ type Timeout = ReturnType<typeof setTimeout>;
 
 import * as A from '#src/actor.js';
 import * as W from '#src/runtime.js';
+import { exit } from 'process';
 
 const GRID_WIDTH = 60;
 const GRID_HEIGHT = 34;
@@ -31,8 +32,10 @@ const freezeDuration = 5000;
 let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
 let lives = 3;
 let boss = false;
+let thereisboss = true;
 let counter = 0;
 let timer = true;
+let gameWon = false;
 
 type Checkpoint = {
     world: W.world;
@@ -472,11 +475,29 @@ function gameLoop() {
     }
 
     if (boss) {
+        if (gameWon) {
+            terminal.clear();
+        
+            const bigMessage = [
+                ' __     ______  _    _  __              __  _____  __     _',
+                ' \\ \\   / / __ \\| |  | | \\ \\            / / / __ \\ |  \\   | |',
+                '  \\ \\_/ / |  | | |  | |  \\ \\    __    / /  | |  | |    \\  | |',
+                '   \\   /| |  | | |  | |   \\ \\  /  \\  / /   | |  | | | \\ \\ | |',
+                '    | | | |__| | |__| |    \\ \\/ /\\ \\/ /    | |__| | |  \\ \\| |',
+                '    |_|  \\____/ \\____/      \\__/  \\__/     \\_____/_|  \\___|',
+                '                                           ',
+                '               🎉 YOU WON! 🎉              '
+            ];
+        
+            bigMessage.forEach((line, index) => {
+                terminal.moveTo(1, index + 5).cyan.bold(line);
+            });
+            terminal.cyan.bold(`\n`);
+            process.exit();
+        }
         world = world.tick();
         const existBoss = A.count_type(world.actors , A.actorType.BOSS);
-        if (existBoss === 0)
-            generate_boss(world);
-        else{
+        if (existBoss === 1){
             moveBoss(world);
             if (counter <= 10 && timer){
                 spawnBossBullets();
@@ -489,6 +510,16 @@ function gameLoop() {
             else if (counter < 0){
                 counter = 0;
                 timer = true;
+            }
+        }
+        else{
+            if (thereisboss){
+                gameWon = true;
+                setTimeout(gameLoop , 50);
+            }
+            else{
+                generate_boss(world);
+                thereisboss = true;
             }
         }
         const filteredActors = world.actors.filter(actor => {
