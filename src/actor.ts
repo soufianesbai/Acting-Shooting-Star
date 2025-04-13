@@ -14,6 +14,7 @@ enum actorType {
     SHOOTER = 'Shooter',
     PLAYERBULLET = 'Player Bullet',
     SHOOTERBULLET = 'Shooter Bullet',
+    BOSSBULLET = 'Boss Bullet',
     BOSS = 'Boss',
     POWERUP = 'Magic Portion',
     SHIELD = "Shield",
@@ -238,6 +239,11 @@ function make_bullet(p: position, speed: speed, t: actorType): actor {
     return bullet;
 }
 
+function make_boss_bullet(p:position): actor {
+    const bull = make_actor(p , null , 4 , {x: 0 , y: 0.8} , actorType.BOSSBULLET);
+    return bull;
+}
+
 function make_powerup(p: position): actor {
     const POWERUP = make_actor(p, null, 1, { x: 0, y: 0.4 }, actorType.POWERUP);
     return POWERUP;
@@ -288,6 +294,7 @@ export {
     make_player,
     make_shooter,
     make_bullet,
+    make_boss_bullet,
     make_powerup,
     make_shield,
     make_freeze,
