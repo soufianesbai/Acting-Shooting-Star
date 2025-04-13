@@ -261,7 +261,7 @@ function make_freeze(p: position): actor {
 }
 
 function make_boss(p: position): actor {
-    const boss = make_actor(p , null , 100 , {x: -0.2 | 0.2 , y: 0} , actorType.BOSS);
+    const boss = make_actor(p , null , 20 , {x: -0.2 | 0.2 , y: 0} , actorType.BOSS);
     return boss;
 }
 

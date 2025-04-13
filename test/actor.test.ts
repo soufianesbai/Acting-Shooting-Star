@@ -443,7 +443,7 @@ describe('Actor Tests', () => {
     expect(boss.location).toEqual({ x: 5, y: 10 });
     expect(boss.speed.y).toBe(0);
     //expect(Math.abs(boss.speed.x)).toBe(0.2); // x = -0.2 ou 0.2
-    expect(boss.health).toBe(100);
+    expect(boss.health).toBe(20);
   });
 
   test('Boss body actor creation', () => {
