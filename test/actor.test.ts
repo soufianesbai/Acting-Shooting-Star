@@ -427,4 +427,34 @@ describe('Actor Tests', () => {
     
     expect(unfrozenShooter?.speed).toEqual({ x: 0, y: 0.3 });
   });
+
+  test('Boss bullet actor creation', () => {
+    const bullet = A.make_boss_bullet({ x: 10, y: 20 });
+  
+    expect(bullet.type).toBe(A.actorType.BOSSBULLET);
+    expect(bullet.location).toEqual({ x: 10, y: 20 });
+    expect(bullet.speed).toEqual({ x: 0, y: 0.8 });
+    expect(bullet.health).toBe(4); // vérifie que la santé est bien celle attendue
+  });
+
+  test('Boss actor creation', () => {
+    const boss = A.make_boss({ x: 5, y: 10 });
+    expect(boss.type).toBe(A.actorType.BOSS);
+    expect(boss.location).toEqual({ x: 5, y: 10 });
+    expect(boss.speed.y).toBe(0);
+    //expect(Math.abs(boss.speed.x)).toBe(0.2); // x = -0.2 ou 0.2
+    expect(boss.health).toBe(100);
+  });
+
+  test('Boss body actor creation', () => {
+    const body = A.make_boss_body({ x: 30, y: 40 });
+  
+    expect(body.type).toBe(A.actorType.BOSSBODY);
+    expect(body.location).toEqual({ x: 30, y: 40 });
+    expect(body.speed.y).toBe(0);
+    //expect(Math.abs(body.speed.x)).toBe(0.2); // x doit être -0.2 ou 0.2
+    expect(body.health).toBe(100);
+  });
+  
+  
 });
