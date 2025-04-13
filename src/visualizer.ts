@@ -86,8 +86,10 @@ function renderWorld(world: W.world) {
             terminal.moveTo(actor.location.x, actor.location.y).red('👾');
         } else if (actor.type === A.actorType.FREEZE) {
             terminal.moveTo(actor.location.x, actor.location.y).cyan('❄️');
-        } else if (actor.type === A.actorType.BOSS) {
-            terminal.moveTo(actor.location.x, actor.location.y).cyan('🐯​');
+        } else if (actor.type === A.actorType.BOSS){
+            terminal.moveTo(actor.location.x, actor.location.y).cyan('👽');
+        } else if (actor.type === A.actorType.BOSSBODY){
+            terminal.moveTo(actor.location.x, actor.location.y).cyan('=');
         } else if (actor.type === A.actorType.BOSSBULLET) {
             terminal.moveTo(actor.location.x, actor.location.y).white('|');
     }});
@@ -263,7 +265,17 @@ function generate_boss(world: W.world) {
     const X = GRID_WIDTH / 2;
     const Y = 6;
     const boss = A.make_boss({ x: X, y: Y });
-    world.include([boss]);
+    const body1 = A.make_boss_body({ x: X+1, y: Y });
+    const body2 = A.make_boss_body({ x: X+2, y: Y });
+    const body3 = A.make_boss_body({ x: X+3, y: Y });
+    const body4 = A.make_boss_body({ x: X+4, y: Y });
+    const body5 = A.make_boss_body({ x: X+5, y: Y });
+    const body6 = A.make_boss_body({ x: X-1, y: Y });
+    const body7 = A.make_boss_body({ x: X-2, y: Y });
+    const body8 = A.make_boss_body({ x: X-3, y: Y });
+    const body9 = A.make_boss_body({ x: X-4, y: Y });
+    const body10 = A.make_boss_body({ x: X-5, y: Y });
+    world.include([boss , body1 , body2 , body3 , body4 , body5 , body6 , body7 , body8 , body9 , body10]);
 }
 
 function generate_boss_bullet(world: W.world) {
@@ -284,7 +296,7 @@ function spawnBossBullets() {
     setTimeout(() => {
         generate_boss_bullet(world);
         spawnBossBullets();
-    }, 825);
+    }, 880);
 }
 
 function moveBoss(world: W.world) {
@@ -296,14 +308,14 @@ function moveBoss(world: W.world) {
     const X = boss_pos.x - player_pos.x;
     if (X < 0.6) {
         world.actors.forEach(actor => {
-            if (actor.type === A.actorType.BOSS) {
+            if (actor.type === A.actorType.BOSS || actor.type === A.actorType.BOSSBODY) {
                 actor.send({ key: 'move', params: [0.2, 0] });
             }
         });
     }
     else if (X > 0) {
         world.actors.forEach(actor => {
-            if (actor.type === A.actorType.BOSS) {
+            if (actor.type === A.actorType.BOSS || actor.type === A.actorType.BOSSBODY) {
                 actor.send({ key: 'move', params: [-0.2, 0] });
             }
         });
@@ -410,6 +422,7 @@ function handleFreezeActivation(world: W.world) {
 
 
 function gameLoop() {
+
     // Get the shield state before tick
     const hadShield = world.player.hasShield;
 
@@ -526,7 +539,7 @@ function gameLoop() {
             }
         }
         const filteredActors = world.actors.filter(actor => {
-            return actor.type === A.actorType.BOSS || actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET || actor.type === A.actorType.BOSSBULLET;
+            return actor.type === A.actorType.BOSS || actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET || actor.type === A.actorType.BOSSBULLET || actor.type === A.actorType.BOSSBODY;
         });
         world.actors = filteredActors;
         setTimeout(gameLoop , 50);

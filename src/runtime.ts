@@ -206,6 +206,12 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
             otherActor.send({ key: "collide", params: [] });
             break;
 
+            case A.actorType.BOSSBULLET:
+              // Send collide to both
+              player.send({ key: "collide", params: [] });
+              otherActor.send({ key: "collide", params: [] });
+              break;
+
           default:
             // Default case - no special handling
             break;
@@ -220,6 +226,14 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
         // Send collide to both
         playerBullet.send({ key: "collide", params: [] });
         otherActor.send({ key: "collide", params: [] });
+      }
+      else if (otherActor.type === A.actorType.BOSSBODY){
+        playerBullet.send({ key: "collide", params: [] });
+        actors.forEach(actor => {
+          if (actor.type === A.actorType.BOSS){
+            actor.send({ key: "collide", params: [] });
+          }
+        });
       }
     }
   });

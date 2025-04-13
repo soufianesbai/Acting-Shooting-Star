@@ -16,6 +16,7 @@ enum actorType {
     SHOOTERBULLET = 'Shooter Bullet',
     BOSSBULLET = 'Boss Bullet',
     BOSS = 'Boss',
+    BOSSBODY = 'Boss Body',
     POWERUP = 'Magic Portion',
     SHIELD = "Shield",
     FREEZE = "Freeze",
@@ -260,8 +261,13 @@ function make_freeze(p: position): actor {
 }
 
 function make_boss(p: position): actor {
-    const boss = make_actor(p , null , 100 , {x: -0.5 | 0.5 , y: 0} , actorType.BOSS);
+    const boss = make_actor(p , null , 100 , {x: -0.2 | 0.2 , y: 0} , actorType.BOSS);
     return boss;
+}
+
+function make_boss_body(p: position){
+    const body = make_actor(p , null , 100 , {x: -0.2 | 0.2 , y: 0} , actorType.BOSSBODY);
+    return body;
 }
 
 function count_type(actors: actor[], type: actorType): number {
@@ -299,6 +305,7 @@ export {
     make_shield,
     make_freeze,
     make_boss,
+    make_boss_body,
     count_type,
     revertActor,
 };
