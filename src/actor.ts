@@ -15,6 +15,7 @@ enum actorType {
     PLAYERBULLET = 'Player Bullet',
     SHOOTERBULLET = 'Shooter Bullet',
     BOSSBULLET = 'Boss Bullet',
+    BOSSBOMB = 'Boss Bomb',
     BOSS = 'Boss',
     BOSSBODY = 'Boss Body',
     POWERUP = 'Magic Portion',
@@ -270,6 +271,11 @@ function make_boss_body(p: position){
     return body;
 }
 
+function make_boss_bomb(p: position): actor {
+    const bomb = make_actor(p , null , 20 , {x: 0 , y: 0.8} , actorType.BOSSBOMB);
+    return bomb;
+}
+
 function count_type(actors: actor[], type: actorType): number {
     const newFromType: actor[] = actors.filter((x) => x.type === type);
     return newFromType.length;
@@ -301,6 +307,7 @@ export {
     make_shooter,
     make_bullet,
     make_boss_bullet,
+    make_boss_bomb,
     make_powerup,
     make_shield,
     make_freeze,

@@ -92,7 +92,9 @@ function renderWorld(world: W.world) {
             terminal.moveTo(actor.location.x, actor.location.y).cyan('=');
         } else if (actor.type === A.actorType.BOSSBULLET) {
             terminal.moveTo(actor.location.x, actor.location.y).white('|');
-    }});
+        }else if (actor.type === A.actorType.BOSSBOMB) {
+            terminal.moveTo(actor.location.x, actor.location.y).white('💣​');
+        }});
 
     if (score > 1000) { level = 3; }
     else if (score > 500) { level = 2; }
@@ -263,7 +265,7 @@ function generate_freezePortion(world: W.world) {
 
 function generate_boss(world: W.world) {
     const X = GRID_WIDTH / 2;
-    const Y = 6;
+    const Y = 2;
     const boss = A.make_boss({ x: X, y: Y });
     const body1 = A.make_boss_body({ x: X+1, y: Y });
     const body2 = A.make_boss_body({ x: X+2, y: Y });
@@ -292,11 +294,30 @@ function generate_boss_bullet(world: W.world) {
     });
 }
 
+function generate_boss_bomb(world: W.world){
+    world.actors.forEach(actor => {
+        if (actor.type === A.actorType.BOSS) {
+            const bombPos = { x: actor.location.x, y: actor.location.y + 1 };
+            const Bomb = A.make_boss_bomb(bombPos);
+            world.include([Bomb]);
+        }
+    });
+}
+
 function spawnBossBullets() {
     setTimeout(() => {
         generate_boss_bullet(world);
         spawnBossBullets();
     }, 880);
+}
+
+function spawnBossBomb(){
+    setTimeout(() => {
+        const BombCount = A.count_type(world.actors, A.actorType.BOSSBOMB);
+        if (BombCount < 1)
+            generate_boss_bomb(world);
+        spawnBossBomb();
+    }, 500);
 }
 
 function moveBoss(world: W.world) {
@@ -517,6 +538,7 @@ function gameLoop() {
             moveBoss(world);
             if (counter <= 10 && timer){
                 spawnBossBullets();
+                spawnBossBomb();
                 counter++;
             }
             else if (counter === 11){
@@ -539,7 +561,7 @@ function gameLoop() {
             }
         }
         const filteredActors = world.actors.filter(actor => {
-            return actor.type === A.actorType.BOSS || actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET || actor.type === A.actorType.BOSSBULLET || actor.type === A.actorType.BOSSBODY;
+            return actor.type === A.actorType.BOSS || actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET || actor.type === A.actorType.BOSSBULLET || actor.type === A.actorType.BOSSBODY || actor.type === A.actorType.BOSSBOMB;
         });
         world.actors = filteredActors;
         setTimeout(gameLoop , 50);

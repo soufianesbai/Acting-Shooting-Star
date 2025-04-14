@@ -206,11 +206,17 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
             otherActor.send({ key: "collide", params: [] });
             break;
 
-            case A.actorType.BOSSBULLET:
-              // Send collide to both
-              player.send({ key: "collide", params: [] });
-              otherActor.send({ key: "collide", params: [] });
-              break;
+          case A.actorType.BOSSBULLET:
+            // Send collide to both
+            player.send({ key: "collide", params: [] });
+            otherActor.send({ key: "collide", params: [] });
+            break;
+
+          case A.actorType.BOSSBOMB:
+            // Send collide to both
+            player.send({ key: "collide", params: [3] });
+            otherActor.send({ key: "collide", params: [] });
+            break;
 
           default:
             // Default case - no special handling
