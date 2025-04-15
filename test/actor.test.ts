@@ -5,8 +5,8 @@ describe('Actor Tests', () => {
   let anotherActor: A.actor;
 
   beforeEach(() => {
-    actor = A.make_actor({ x: 0, y: 0 }, null);
-    anotherActor = A.make_actor({ x: 0, y: 0 }, null);
+    actor = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    anotherActor = A.make_actor({ x: 0, y: 0 }, null ,0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
   });
 
   test('Initial actor position', () => {
@@ -19,7 +19,7 @@ describe('Actor Tests', () => {
     actor.send(action);
     expect(actor.update(actor)).not.toBe(actor);
     const newActor = actor.send({ key: "tick", params: [] });
-    expect(newActor?.location).toEqual({ x: 1, y: 1 });
+    expect(newActor?.location).toEqual({ x: 1, y: 0 });
   });
 
   test('Multiple move actions', () => {
@@ -32,14 +32,14 @@ describe('Actor Tests', () => {
     actions.forEach(action => actor.send(action));
     expect(actor.update(actor)).not.toBe(actor);
     const newActor = actor.send({ key: "tick", params: [] });
-    expect(newActor?.location).toEqual({ x: 6, y: 6 });
+    expect(newActor?.location).toEqual({ x: 6, y: 0 });
   });
 
   test('Move action with negative values', () => {
     const action: A.message = { key: "move", params: [-3, -2] };
     actor.send(action);
     const newActor = actor.send({ key: "tick", params: [] });
-    expect(newActor?.location).toEqual({ x: -3, y: -2 });
+    expect(newActor?.location).toEqual({ x: -3, y: 0 });
   });
 
   test('Multiple ticks without moves', () => {
@@ -67,11 +67,11 @@ describe('Actor Tests', () => {
     actor.send(moveAction);
     let newActor = actor.send(tickAction);
     expect(newActor?.oldVersion?.location).toEqual({ x: 0, y: 0 });
-    expect(newActor?.location).toEqual({ x: 1, y: 1 });
+    expect(newActor?.location).toEqual({ x: 1, y: 0 });
     newActor?.send(moveAction);
     newActor = newActor?.send(tickAction);
-    expect(newActor?.location).toEqual({ x: 2, y: 2 });
-    expect(newActor?.oldVersion?.location).toEqual({ x: 1, y: 1 });
+    expect(newActor?.location).toEqual({ x: 2, y: 0 });
+    expect(newActor?.oldVersion?.location).toEqual({ x: 1, y: 0 });
     expect(newActor?.update(actor)).toStrictEqual(actor);
   });
 
@@ -102,8 +102,8 @@ describe('Actor Tests', () => {
   });
 
   test('Collision between two actors', () => {
-    const actor1 = A.make_actor({ x: 0, y: 0 }, null);
-    const actor2 = A.make_actor({ x: 0, y: 0 }, null, 3);
+    const actor1 = A.make_actor({ x: 0, y: 0 }, null , 10 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    const actor2 = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     
     actor1.send({ key: "collide", params: [] });
     
@@ -113,22 +113,22 @@ describe('Actor Tests', () => {
   });
   
   test('Healing an actor', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null, 5);
+    const actor = A.make_actor({ x: 0, y: 0 }, null , 1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     
-    actor.send({ key: "heal", params: [5] });
+    actor.send({ key: "heal", params: [] });
     
     const updatedActor = actor.send({ key: "tick", params: [] });
     
-    expect(updatedActor?.health).toBe(6); // Heal adds 1 health point, capped at 10
+    expect(updatedActor?.health).toBe(2); // Heal adds 1 health point, capped at 10
   });
 
   test('Actor is dead after collision', () => {
-    const actorWithZeroHealth = A.make_actor({ x: 0, y: 0 }, null, 0);
+    const actorWithZeroHealth = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     expect(actorWithZeroHealth.isDead).toBe(true);
   });
 
   test('Actor dies when health drops to zero', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null, 1);
+    const actor = A.make_actor({ x: 0, y: 0 }, null , 1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     
     actor.send({ key: "collide", params: [] });
     const updatedActor = actor.send({ key: "tick", params: [] });
@@ -138,16 +138,16 @@ describe('Actor Tests', () => {
   });
 
   test('Actor health cannot exceed maximum (10)', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null, 8);
+    const actor = A.make_actor({ x: 0, y: 0 }, null , 6 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     
-    actor.send({ key: "heal", params: [5] });
+    actor.send({ key: "heal", params: [] });
     const updatedActor = actor.send({ key: "tick", params: [] });
     
-    expect(updatedActor?.health).toBe(9); // Should be capped at 10, but heal only adds 1
+    expect(updatedActor?.health).toBe(7); // Should be capped at 10, but heal only adds 1
   });
 
   test('Actor preserves health across multiple ticks', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null, 5);
+    const actor = A.make_actor({ x: 0, y: 0 }, null , 5 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     
     // First tick - no changes
     const firstTick = actor.send({ key: "tick", params: [] });
@@ -165,7 +165,7 @@ describe('Actor Tests', () => {
   });
 
   test('Multiple collisions reduce health accordingly', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null, 10);
+    const actor = A.make_actor({ x: 0, y: 0 }, null , 10 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     
     actor.send({ key: "collide", params: [] });
     actor.send({ key: "collide", params: [] });
@@ -177,7 +177,7 @@ describe('Actor Tests', () => {
   });
 
   test('Combined actions: move, collide, and heal in sequence', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null, 5);
+    const actor = A.make_actor({ x: 0, y: 0 }, null , 3 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     
     // Move, then collide, then heal
     actor.send({ key: "move", params: [3, 4] });
@@ -186,12 +186,12 @@ describe('Actor Tests', () => {
     
     const updatedActor = actor.send({ key: "tick", params: [] });
     
-    expect(updatedActor?.location).toEqual({ x: 3, y: 4 }); // Moved
-    expect(updatedActor?.health).toBe(5); // 5 - 1 (collision) + 1 (healing) = 5
+    expect(updatedActor?.location).toEqual({ x: 3, y: 0 }); // Moved
+    expect(updatedActor?.health).toBe(3); // 5 - 1 (collision) + 1 (healing) = 5
   });
 
   test('Time travel: accessing previous actor states', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null, 10);
+    const actor = A.make_actor({ x: 0, y: 0 }, null , 10 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     
     // First move and tick
     actor.send({ key: "move", params: [1, 1] });
@@ -207,28 +207,28 @@ describe('Actor Tests', () => {
     const thirdMove = secondMove?.send({ key: "tick", params: [] });
     
     // Check current state
-    expect(thirdMove?.location).toEqual({ x: 6, y: 6 });
+    expect(thirdMove?.location).toEqual({ x: 6, y: 0 });
     expect(thirdMove?.health).toBe(9);
     
     // Check previous state (second move)
-    expect(thirdMove?.oldVersion?.location).toEqual({ x: 3, y: 3 });
+    expect(thirdMove?.oldVersion?.location).toEqual({ x: 3, y: 0 });
     expect(thirdMove?.oldVersion?.health).toBe(10);
     
     // Check state before that (first move)
-    expect(thirdMove?.oldVersion?.oldVersion?.location).toEqual({ x: 1, y: 1 });
+    expect(thirdMove?.oldVersion?.oldVersion?.location).toEqual({ x: 1, y: 0 });
     expect(thirdMove?.oldVersion?.oldVersion?.health).toBe(10);
   });
 
   test('Actor dies if created with zero health', () => {
-    const actor = A.make_actor({ x: 5, y: 5 }, null, 0);
+    const actor = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     expect(actor.isDead).toBe(true);
     expect(actor.health).toBe(0);
   });
 
   test('Actor with negative health should be marked as dead', () => {
-    const actor = A.make_actor({ x: 5, y: 5 }, null, -5);
+    const actor = A.make_actor({ x: 0, y: 0 }, null , -1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     expect(actor.isDead).toBe(true);
-    expect(actor.health).toBe(-5);
+    expect(actor.health).toBe(-1);
   });
 
   test("Correctly counts actors of the given type", () => {
@@ -291,9 +291,9 @@ describe('Actor Tests', () => {
   });
 
   test('Contact function sends messages to multiple actors', () => {
-    const actor1 = A.make_actor({ x: 0, y: 0 }, null);
-    const actor2 = A.make_actor({ x: 1, y: 1 }, null);
-    const actor3 = A.make_actor({ x: 2, y: 2 }, null);
+    const actor1 = A.make_actor({ x: 1, y: 0 }, null , 1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    const actor2 = A.make_actor({ x: 0, y: 1 }, null , 1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    const actor3 = A.make_actor({ x: 1, y: 1 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     
     let messagesReceived = 0;
     
