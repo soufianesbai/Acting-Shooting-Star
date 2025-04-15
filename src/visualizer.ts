@@ -31,7 +31,7 @@ let freezeActive = false;
 const freezeDuration = 5000;
 let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
 const lives = 3;
-const boss = false;
+let boss = false;
 let thereisboss = false;
 let counter = 0;
 let timer = true;
@@ -411,7 +411,7 @@ function gameLoop() {
     const hadShield = world.player.hasShield;
 
     if (score > 50) {
-        // boss = true;
+        boss = true;
     }
 
     // Update the world state

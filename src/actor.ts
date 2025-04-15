@@ -189,7 +189,9 @@ function make_player(p: position): actor {
     const playerCollide = (a: actor, t: actorType, currentActors: actor[]): actor => {
         if (t === actorType.POWERUP)
             return a.actions.heal(a, 1);
-        if (t === actorType.STONE || t === actorType.SHOOTER || t === actorType.SHOOTERBULLET || t === actorType.BOSSBULLET || t === actorType.BOSSBOMB) {
+        if (t === actorType.STONE || t === actorType.SHOOTER 
+            || t === actorType.SHOOTERBULLET || t === actorType.BOSSBULLET 
+            || t === actorType.BOSSBOMB) {
             if (a.hasShield === true)
                 return a;
             return a.actions.hit(a, typeToDamage(t));
