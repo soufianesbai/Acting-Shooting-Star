@@ -8,9 +8,10 @@ type world = {
   include: (newActors: A.actor[]) => void; // Adds new actors to the world
   revert: (steps?: number) => world;
   added: A.actor[], // Stores newly added actors before the next tick
+  oldWorld: world | null;
 }
 
-function make_world(player: A.actor, actors: A.actor[]): world {
+function make_world(player: A.actor, actors: A.actor[], oldWorld: world | null = null): world {
   const w: world = {
     player: player,
     // Initialize actors and assign a `create` function to each one
@@ -52,7 +53,7 @@ function make_world(player: A.actor, actors: A.actor[]): world {
       });
 
       // Create a new world with the living actors and the new ones
-      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors);
+      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors, w);
 
       const shouldHaveShield = hadShield || updatedPlayer.hasShield;
       worldWithUpdatedActors.player.hasShield = shouldHaveShield;
@@ -91,23 +92,27 @@ function make_world(player: A.actor, actors: A.actor[]): world {
     },
 
     revert: (steps: number = 1): world => {
-      const revertedPlayer = A.revertActor(w.player, steps);
-      const revertedActors = w.actors.map(actor => A.revertActor(actor, steps));
+      let currentWorld: world | null = w;
+      for (let i = 0; i < steps; i++) {
+        currentWorld = currentWorld?.oldWorld;
+        if (currentWorld === null) {
+          return w; 
+        }
+      }
 
-      revertedPlayer.create = (a: A.actor) => w.include([a]);
-      revertedActors.forEach(actor => {
-        actor.create = (a: A.actor) => w.include([a]);
-      });
+      const revertedWorld = make_world(currentWorld.player, currentWorld.actors);
 
-      const newWorld = make_world(revertedPlayer, revertedActors);
-      return newWorld;
+      revertedWorld.oldWorld = currentWorld.oldWorld;
+
+      return revertedWorld;
     },
 
     added: [], // List of actors waiting to be added in the next tick
+    oldWorld: oldWorld,
   };
 
   // boss: (): world => {
-    
+
   // }
 
   w.player.create = (b: A.actor) => w.include([b]);
@@ -233,10 +238,10 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
         playerBullet.send({ key: "collide", params: [] });
         otherActor.send({ key: "collide", params: [] });
       }
-      else if (otherActor.type === A.actorType.BOSSBODY){
+      else if (otherActor.type === A.actorType.BOSSBODY) {
         playerBullet.send({ key: "collide", params: [] });
         actors.forEach(actor => {
-          if (actor.type === A.actorType.BOSS){
+          if (actor.type === A.actorType.BOSS) {
             actor.send({ key: "collide", params: [] });
           }
         });
