@@ -132,12 +132,12 @@ describe('make_world function', () => {
     const shooter = A.make_shooter({ x: 0, y: 0 });
 
     const world = W.make_world(player, [shooter]);
-    W.handleCollisions(player, [shooter]);
-
-    const newWorld = world.tick();
+    
+    W.handleCollisions(world.player,world.actors)
+    let newWorld = world.tick();
 
     expect(newWorld.player.location).toEqual({ x: 0, y: 0 });
-    expect(newWorld.actors[0].location).toEqual({ x: 0, y: 0 });
+    expect(newWorld.actors[0].location).toEqual({ x: 0, y: 0}); // moved once 
 
     expect(newWorld.player.health).toEqual(9); // Player loses 1 health
     expect(newWorld.actors[0].health).toEqual(2); // Shooter does not lose health

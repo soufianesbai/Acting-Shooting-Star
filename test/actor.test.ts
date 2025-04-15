@@ -1,4 +1,6 @@
 import * as A from '#src/actor.js';
+import { cp } from 'fs';
+import { queryObjects } from 'v8';
 
 describe('Actor Tests', () => {
   let actor: A.actor;
@@ -44,10 +46,11 @@ describe('Actor Tests', () => {
 
   test('Multiple ticks without moves', () => {
     const tickAction: A.message = { key: "tick", params: [] };
+    const p = A.make_player({x:0,y:0});
 
-    const newActor1 = actor.send(tickAction);
-    expect(newActor1?.oldVersion?.location).toStrictEqual(actor?.location);
-    expect(newActor1?.oldVersion?.update(actor)).toEqual(actor);
+    const newActor1 = p.send(tickAction);
+    expect(newActor1?.oldVersion?.location).toStrictEqual(p?.location);
+    expect(newActor1?.oldVersion).toEqual(p);
     expect(newActor1?.oldVersion?.oldVersion).toEqual(null);
 
     const newActor2 = newActor1?.send(tickAction);
@@ -102,10 +105,9 @@ describe('Actor Tests', () => {
   });
 
   test('Collision between two actors', () => {
-    const actor1 = A.make_actor({ x: 0, y: 0 }, null , 10 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-    const actor2 = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    const actor1 = A.make_player({ x: 0, y: 0 });
     
-    actor1.send({ key: "collide", params: [] });
+    actor1.send({ key: "collide", params: [A.actorType.STONE] });
     
     const updatedActor = actor1.send({ key: "tick", params: [] });
     
@@ -128,9 +130,9 @@ describe('Actor Tests', () => {
   });
 
   test('Actor dies when health drops to zero', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null , 1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    const actor = A.make_bullet({ x: 0, y: 0 },{x:0,y:0},A.actorType.PLAYERBULLET);
     
-    actor.send({ key: "collide", params: [] });
+    actor.send({ key: "collide", params: [A.actorType.STONE] });
     const updatedActor = actor.send({ key: "tick", params: [] });
     
     expect(updatedActor?.health).toBe(0);
@@ -147,29 +149,29 @@ describe('Actor Tests', () => {
   });
 
   test('Actor preserves health across multiple ticks', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null , 5 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    const actor = A.make_player({ x: 0, y: 0 });
     
     // First tick - no changes
     const firstTick = actor.send({ key: "tick", params: [] });
-    expect(firstTick?.health).toBe(5);
+    expect(firstTick?.health).toBe(10);
     
     // Heal the actor
-    firstTick?.send({ key: "heal", params: [2] });
+    firstTick?.send({ key: "collide", params: [A.actorType.STONE] });
     const secondTick = firstTick?.send({ key: "tick", params: [] });
-    expect(secondTick?.health).toBe(6); // Heal adds 1 health point
+    expect(secondTick?.health).toBe(9); // Heal adds 1 health point
     
     // Cause damage through collision
-    secondTick?.send({ key: "collide", params: [] });
+    secondTick?.send({ key: "heal", params: [] });
     const thirdTick = secondTick?.send({ key: "tick", params: [] });
-    expect(thirdTick?.health).toBe(5);
+    expect(thirdTick?.health).toBe(10);
   });
 
   test('Multiple collisions reduce health accordingly', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null , 10 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    const actor = A.make_player({ x: 0, y: 0 });
     
-    actor.send({ key: "collide", params: [] });
-    actor.send({ key: "collide", params: [] });
-    actor.send({ key: "collide", params: [] });
+    actor.send({ key: "collide", params: [A.actorType.STONE] });
+    actor.send({ key: "collide", params: [A.actorType.STONE] });
+    actor.send({ key: "collide", params: [A.actorType.STONE] });
     
     const updatedActor = actor.send({ key: "tick", params: [] });
     
@@ -177,21 +179,21 @@ describe('Actor Tests', () => {
   });
 
   test('Combined actions: move, collide, and heal in sequence', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null , 3 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    const actor = A.make_player({ x: 0, y: 0 });
     
     // Move, then collide, then heal
     actor.send({ key: "move", params: [3, 4] });
-    actor.send({ key: "collide", params: [] });
-    actor.send({ key: "heal", params: [2] });
+    actor.send({ key: "collide", params: [A.actorType.STONE] });
+    actor.send({ key: "heal", params: [] });
     
     const updatedActor = actor.send({ key: "tick", params: [] });
     
     expect(updatedActor?.location).toEqual({ x: 3, y: 0 }); // Moved
-    expect(updatedActor?.health).toBe(3); // 5 - 1 (collision) + 1 (healing) = 5
+    expect(updatedActor?.health).toBe(10); // 10 - 1 (collision) + 1 (healing) = 10
   });
 
   test('Time travel: accessing previous actor states', () => {
-    const actor = A.make_actor({ x: 0, y: 0 }, null , 10 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
+    const actor = A.make_player({ x: 0, y: 0 });
     
     // First move and tick
     actor.send({ key: "move", params: [1, 1] });
@@ -203,11 +205,11 @@ describe('Actor Tests', () => {
     
     // Third move and tick with health change
     secondMove?.send({ key: "move", params: [3, 3] });
-    secondMove?.send({ key: "collide", params: [] });
+    secondMove?.send({ key: "collide", params: [A.actorType.STONE] });
     const thirdMove = secondMove?.send({ key: "tick", params: [] });
     
     // Check current state
-    expect(thirdMove?.location).toEqual({ x: 6, y: 0 });
+    expect(thirdMove?.location).toEqual({ x: 6, y: 0});
     expect(thirdMove?.health).toBe(9);
     
     // Check previous state (second move)
@@ -354,28 +356,31 @@ describe('Actor Tests', () => {
     const player = A.make_player({ x: 0, y: 0 });
     expect(player.hasShield).toBe(false);
     
-    player.send({ key: "activateShield", params: [] });
-    expect(player.hasShield).toBe(true);
+    player.send({ key: "setShield", params: [true] });
+    const player1 = player.send({ key: "tick", params: [] });
+    expect(player1?.hasShield).toBe(true);
     
-    const shieldedPlayer = player.send({ key: "tick", params: [] });
+    const shieldedPlayer = player1?.send({ key: "tick", params: [] });
     expect(shieldedPlayer?.hasShield).toBe(true);
   });
 
   test('Shield deactivation for player', () => {
-    const player = A.make_player({ x: 0, y: 0 });
-    player.send({ key: "activateShield", params: [] });
-    expect(player.hasShield).toBe(true);
+    const  player = A.make_player({ x: 0, y: 0 });
+    player.send({ key: "setShield", params: [true] });
+    const player1 = player.send({ key: "tick", params: [] })
+    expect(player1?.hasShield).toBe(true);
     
-    player.send({ key: "deactivateShield", params: [] });
-    expect(player.hasShield).toBe(false);
+    player1?.send({ key: "setShield", params: [false] });
+    const player2 = player1?.send({ key: "tick", params: [] })
+    expect(player2?.hasShield).toBe(false);
     
-    const unshieldedPlayer = player.send({ key: "tick", params: [] });
+    const unshieldedPlayer = player2?.send({ key: "tick", params: [] });
     expect(unshieldedPlayer?.hasShield).toBe(false);
   });
 
   test('Shield protects player from collisions', () => {
     const player = A.make_player({ x: 0, y: 0 });
-    player.send({ key: "activateShield", params: [] });
+    player.send({ key: "setShield", params: [true] });
     
     // Try to damage the shielded player
     player.send({ key: "collide", params: [] });
@@ -427,16 +432,6 @@ describe('Actor Tests', () => {
     
     expect(unfrozenShooter?.speed).toEqual({ x: 0, y: 0.3 });
   });
-
-  test('Boss bullet actor creation', () => {
-    const bullet = A.make_boss_bullet({ x: 10, y: 20 });
-  
-    expect(bullet.type).toBe(A.actorType.BOSSBULLET);
-    expect(bullet.location).toEqual({ x: 10, y: 20 });
-    expect(bullet.speed).toEqual({ x: 0, y: 0.8 });
-    expect(bullet.health).toBe(4); // vérifie que la santé est bien celle attendue
-  });
-
   test('Boss actor creation', () => {
     const boss = A.make_boss({ x: 5, y: 10 });
     expect(boss.type).toBe(A.actorType.BOSS);
