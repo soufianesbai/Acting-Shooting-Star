@@ -252,7 +252,7 @@ function make_bullet(p: position, speed: speed, t: actorType): actor {
     };
 
     const health = (t === actorType.BOSSBOMB) ? 20 : (t===actorType.BOSSBULLET)? 2 : 1;
-    const icon = (t === actorType.BOSSBOMB) ? '💣​' : (t===actorType.PLAYERBULLET)? "'" : "•";
+    const icon = (t === actorType.BOSSBOMB) ? '💣​' : (t===actorType.PLAYERBULLET)? "-" : "•";
 
     return make_actor(p, null, health, speed, t , icon ,bulletCollide); 
 }
@@ -299,26 +299,23 @@ function make_freeze(p: position): actor {
 function make_boss(p: position): actor {
     const collide = (a: actor, ty: actorType): actor => {
         switch (ty) {
-            case (actorType.PLAYER):
+            case (actorType.PLAYERBULLET):
                 return a.actions.hit(a, 1);
             default:
                 return a;
         }
     };
-    const boss = make_actor(p , null , 20 , {x: -0.2 | 0.2 , y: 0} , actorType.BOSS , '🦁',collide);
+    const boss = make_actor(p , null , 20 , {x: 0 , y: 0} , actorType.BOSS , '🦁',collide);
     return boss;
 }
 
 function make_boss_body(p: position){
     const collide = (a: actor, ty: actorType): actor => {
-        switch (ty) {
-            case (actorType.PLAYER):
-                return a.actions.hit(a, 1);
-            default:
-                return a;
-        }
+        if (ty === actorType.PLAYERBULLET)
+            return a.actions.hit(a, 1);
+        return a;
     };
-    const body = make_actor(p , null , 100 , {x: -0.2 | 0.2 , y: 0} , actorType.BOSSBODY , '=',collide);
+    const body = make_actor(p , null , 100 , {x: 0, y: 0} , actorType.BOSSBODY , '=',collide);
     return body;
 }
 
