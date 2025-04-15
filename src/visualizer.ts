@@ -31,7 +31,7 @@ let freezeActive = false;
 const freezeDuration = 5000;
 let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
 const lives = 3;
-let boss = false;
+const boss = false;
 let thereisboss = false;
 let counter = 0;
 let timer = true;
@@ -57,10 +57,10 @@ function renderWorld(world: W.world) {
 
     // Displaying the player
     if (world.player.hasShield) {
-        terminal.moveTo(world.player.location.x, world.player.location.y).blue('🛡️🚀');
-    } else {
-        terminal.moveTo(world.player.location.x, world.player.location.y).green('🚀');
-    }
+        terminal.moveTo(world.player.location.x, world.player.location.y-1).blue('🛡️');
+    } 
+    terminal.moveTo(world.player.location.x, world.player.location.y).green('🚀');
+    
 
     // Displaying other actors
     world.actors.forEach(actor => { 
@@ -247,11 +247,11 @@ function generate_boss_bullet(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.BOSS) {
             const bullet1Pos = { x: actor.location.x, y: actor.location.y + 1 };
-            const bullet1 = A.make_bullet(bullet1Pos , { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
+            const bullet1 = A.make_bullet(bullet1Pos , { x: 0, y: 1 }, A.actorType.SHOOTERBULLET);
             const bullet2Pos = { x: actor.location.x + 3, y: actor.location.y + 1 };
-            const bullet2 = A.make_bullet(bullet2Pos, { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
+            const bullet2 = A.make_bullet(bullet2Pos, { x: 0, y: 1 }, A.actorType.SHOOTERBULLET);
             const bullet3Pos = { x: actor.location.x - 3, y: actor.location.y + 1 };
-            const bullet3 = A.make_bullet(bullet3Pos, { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
+            const bullet3 = A.make_bullet(bullet3Pos, { x: 0, y: 1 }, A.actorType.SHOOTERBULLET);
             world.include([bullet1, bullet2, bullet3]);
         }
     });
@@ -261,7 +261,7 @@ function generate_boss_bomb(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.BOSS) {
             const bombPos = { x: actor.location.x, y: actor.location.y + 1 };
-            const Bomb = A.make_boss_bomb(bombPos);
+            const Bomb = A.make_bullet(bombPos,{x:0,y:1},A.actorType.BOSSBOMB);
             world.include([Bomb]);
         }
     });
@@ -411,7 +411,7 @@ function gameLoop() {
     const hadShield = world.player.hasShield;
 
     if (score > 50) {
-        boss = true;
+        // boss = true;
     }
 
     // Update the world state

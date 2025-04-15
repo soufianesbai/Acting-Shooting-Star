@@ -82,7 +82,7 @@ function make_world(player: A.actor, actors: A.actor[], oldWorld: world | null =
 
       // Create a copy of each actor before adding them to avoid unwanted modifications
       const newActorswithCreate = newActors.map((actor: A.actor) => {
-        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.speed, actor.type , actor.icon); // Create a copy of the actor
+        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.speed, actor.type , actor.icon,actor.actions["collide"]); // Create an exact copy of the actor
         copy.create = (b: A.actor) => w.include([b]);  // Ensures the copied actor can create new actors
         return copy;
       });
@@ -157,94 +157,8 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
 
   // Process all collisions
   collisions.forEach(([a1, a2]) => {
-    // Determine which actor is the player (if any)
-    const player = a1.type === A.actorType.PLAYER ? a1 : a2.type === A.actorType.PLAYER ? a2 : null;
-
-    // Determine which actor is the playerBullet (if any)
-    const playerBullet = a1.type === A.actorType.PLAYERBULLET ? a1 : a2.type === A.actorType.PLAYERBULLET ? a2 : null;
-
-    if (player) {
-      // Determine the other actor
-      const otherActor = player === a1 ? a2 : a1;
-
-      if (player.hasShield && (otherActor.type === A.actorType.STONE ||
-        otherActor.type === A.actorType.SHOOTER ||
-        otherActor.type === A.actorType.SHOOTERBULLET)) {
-        otherActor.send({ key: "collide", params: [] });
-      } else {
-        // Handle player collisions with different types
-        switch (otherActor.type) {
-          case A.actorType.SHOOTERBULLET:
-            // Send collide to both
-            player.send({ key: "collide", params: [] });
-            otherActor.send({ key: "collide", params: [] });
-            break;
-          case A.actorType.STONE:
-            // Send collide to both
-            player.send({ key: "collide", params: [] });
-            otherActor.send({ key: "collide", params: [] });
-            break;
-          case A.actorType.SHOOTER:
-            // Send collide to both
-            player.send({ key: "collide", params: [] });
-            otherActor.send({ key: "collide", params: [] });
-            break;
-
-          case A.actorType.POWERUP:
-            // Send collide to power up (to remove it) and heal to player
-            player.send({ key: "heal", params: [1] }); // heal by 1
-            otherActor.send({ key: "collide", params: [] });
-            break;
-
-          case A.actorType.SHIELD:
-            player.send({ key: "activateShield", params: [] });
-            otherActor.send({ key: "collide", params: [] });
-            break;
-
-          case A.actorType.FREEZE:
-            // Freeze all enemies 
-            player.contact({ key: "freeze", params: [] }, actors);
-            otherActor.send({ key: "collide", params: [] });
-            break;
-
-          case A.actorType.BOSSBULLET:
-            // Send collide to both
-            player.send({ key: "collide", params: [] });
-            otherActor.send({ key: "collide", params: [] });
-            break;
-
-          case A.actorType.BOSSBOMB:
-            // Send collide to both
-            player.send({ key: "collide", params: [3] });
-            otherActor.send({ key: "collide", params: [] });
-            break;
-
-          default:
-            // Default case - no special handling
-            break;
-        }
-      }
-    }
-
-    if (playerBullet) {
-      // Determine the other actor
-      const otherActor = player === a1 ? a2 : a1;
-      if (otherActor.type === A.actorType.SHOOTER || otherActor.type === A.actorType.STONE 
-        || otherActor.type === A.actorType.SHOOTERBULLET || otherActor.type === A.actorType.BOSS 
-        || otherActor.type === A.actorType.BOSSBULLET) {
-        // Send collide to both
-        playerBullet.send({ key: "collide", params: [] });
-        otherActor.send({ key: "collide", params: [] });
-      }
-      else if (otherActor.type === A.actorType.BOSSBODY) {
-        playerBullet.send({ key: "collide", params: [] });
-        actors.forEach(actor => {
-          if (actor.type === A.actorType.BOSS) {
-            actor.send({ key: "collide", params: [] });
-          }
-        });
-      }
-    }
+    a1.send({key:"collide",params:[a2.type,actors]});
+    a2.send({key:"collide",params:[a1.type,actors]});
   });
 }
 
