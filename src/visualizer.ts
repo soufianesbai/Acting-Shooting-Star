@@ -30,7 +30,7 @@ let shieldActive = false;
 let freezeActive = false;
 const freezeDuration = 5000;
 let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
-let lives = 3;
+const lives = 3;
 let boss = false;
 let thereisboss = false;
 let counter = 0;
@@ -63,30 +63,8 @@ function renderWorld(world: W.world) {
     }
 
     // Displaying other actors
-    world.actors.forEach(actor => {
-        if (actor.type === A.actorType.STONE) {
-            terminal.moveTo(actor.location.x, actor.location.y).red('🪨');
-        } else if (actor.type === A.actorType.PLAYERBULLET) {
-            terminal.moveTo(actor.location.x, actor.location.y).white("'");
-        } else if (actor.type === A.actorType.SHOOTERBULLET) {
-            terminal.moveTo(actor.location.x, actor.location.y).white("•");
-        } else if (actor.type === A.actorType.POWERUP) {
-            terminal.moveTo(actor.location.x, actor.location.y).blue('🧪');
-        } else if (actor.type === A.actorType.SHIELD) {
-            terminal.moveTo(actor.location.x, actor.location.y).red('🛡️');
-        } else if (actor.type === A.actorType.SHOOTER) {
-            terminal.moveTo(actor.location.x, actor.location.y).red('👾');
-        } else if (actor.type === A.actorType.FREEZE) {
-            terminal.moveTo(actor.location.x, actor.location.y).cyan('❄️');
-        } else if (actor.type === A.actorType.BOSS) {
-            terminal.moveTo(actor.location.x, actor.location.y).cyan('🦁');
-        } else if (actor.type === A.actorType.BOSSBODY) {
-            terminal.moveTo(actor.location.x, actor.location.y).cyan('=');
-        } else if (actor.type === A.actorType.BOSSBULLET) {
-            terminal.moveTo(actor.location.x, actor.location.y).white('|');
-        } else if (actor.type === A.actorType.BOSSBOMB) {
-            terminal.moveTo(actor.location.x, actor.location.y).white('💣​');
-        }
+    world.actors.forEach(actor => { 
+        terminal.moveTo(actor.location.x, actor.location.y).white(actor.icon);
     });
 
     if (score > 1000) { level = 3; }
@@ -269,7 +247,7 @@ function generate_boss_bullet(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.BOSS) {
             const bullet1Pos = { x: actor.location.x, y: actor.location.y + 1 };
-            const bullet1 = A.make_boss_bullet(bullet1Pos);
+            const bullet1 = A.make_bullet(bullet1Pos , { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
             const bullet2Pos = { x: actor.location.x + 3, y: actor.location.y + 1 };
             const bullet2 = A.make_bullet(bullet2Pos, { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
             const bullet3Pos = { x: actor.location.x - 3, y: actor.location.y + 1 };
@@ -432,7 +410,7 @@ function gameLoop() {
     // Get the shield state before tick
     const hadShield = world.player.hasShield;
 
-    if (score > 2000) {
+    if (score > 50) {
         boss = true;
     }
 

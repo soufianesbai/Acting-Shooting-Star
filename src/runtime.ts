@@ -82,7 +82,7 @@ function make_world(player: A.actor, actors: A.actor[], oldWorld: world | null =
 
       // Create a copy of each actor before adding them to avoid unwanted modifications
       const newActorswithCreate = newActors.map((actor: A.actor) => {
-        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.speed, actor.type); // Create a copy of the actor
+        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.speed, actor.type , actor.icon); // Create a copy of the actor
         copy.create = (b: A.actor) => w.include([b]);  // Ensures the copied actor can create new actors
         return copy;
       });
