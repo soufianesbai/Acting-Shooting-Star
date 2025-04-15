@@ -37,14 +37,6 @@ let counter = 0;
 let timer = true;
 let gameWon = false;
 
-type Checkpoint = {
-    world: W.world;
-    score: number;
-    level: number;
-};
-
-let checkpoint: Checkpoint | null = null;
-
 const generateBorder = (width: number, height: number): string =>
     [
         `╔${'═'.repeat(width - 1)}╗`,
@@ -86,27 +78,20 @@ function renderWorld(world: W.world) {
             terminal.moveTo(actor.location.x, actor.location.y).red('👾');
         } else if (actor.type === A.actorType.FREEZE) {
             terminal.moveTo(actor.location.x, actor.location.y).cyan('❄️');
-        } else if (actor.type === A.actorType.BOSS){
-            terminal.moveTo(actor.location.x, actor.location.y).cyan('👽');
-        } else if (actor.type === A.actorType.BOSSBODY){
+        } else if (actor.type === A.actorType.BOSS) {
+            terminal.moveTo(actor.location.x, actor.location.y).cyan('🦁');
+        } else if (actor.type === A.actorType.BOSSBODY) {
             terminal.moveTo(actor.location.x, actor.location.y).cyan('=');
         } else if (actor.type === A.actorType.BOSSBULLET) {
             terminal.moveTo(actor.location.x, actor.location.y).white('|');
-        }else if (actor.type === A.actorType.BOSSBOMB) {
+        } else if (actor.type === A.actorType.BOSSBOMB) {
             terminal.moveTo(actor.location.x, actor.location.y).white('💣​');
-        }});
+        }
+    });
 
     if (score > 1000) { level = 3; }
     else if (score > 500) { level = 2; }
     else if (score > 200) { level = 1; }
-
-    if (!checkpoint || level > checkpoint.level) {
-        checkpoint = {
-            world: world,
-            score: score,
-            level: level
-        };
-    }
 
     let healthDisplayer = (world.player.health < 10) ? (`${world.player.health} `) : `${world.player.health}`;
     if (world.player.health < oldHealth) {
@@ -162,7 +147,7 @@ function renderWorld(world: W.world) {
     } else {
         terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Shield: INACTIVE           ║');
     }
-    if (boss){
+    if (boss) {
         const Boss = world.actors.find(actor => actor.type === A.actorType.BOSS);
         if (Boss)
             terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 10).red(`Boss health: ${Boss.health}`);
@@ -267,17 +252,17 @@ function generate_boss(world: W.world) {
     const X = GRID_WIDTH / 2;
     const Y = 2;
     const boss = A.make_boss({ x: X, y: Y });
-    const body1 = A.make_boss_body({ x: X+1, y: Y });
-    const body2 = A.make_boss_body({ x: X+2, y: Y });
-    const body3 = A.make_boss_body({ x: X+3, y: Y });
-    const body4 = A.make_boss_body({ x: X+4, y: Y });
-    const body5 = A.make_boss_body({ x: X+5, y: Y });
-    const body6 = A.make_boss_body({ x: X-1, y: Y });
-    const body7 = A.make_boss_body({ x: X-2, y: Y });
-    const body8 = A.make_boss_body({ x: X-3, y: Y });
-    const body9 = A.make_boss_body({ x: X-4, y: Y });
-    const body10 = A.make_boss_body({ x: X-5, y: Y });
-    world.include([boss , body1 , body2 , body3 , body4 , body5 , body6 , body7 , body8 , body9 , body10]);
+    const body1 = A.make_boss_body({ x: X + 1, y: Y });
+    const body2 = A.make_boss_body({ x: X + 2, y: Y });
+    const body3 = A.make_boss_body({ x: X + 3, y: Y });
+    const body4 = A.make_boss_body({ x: X + 4, y: Y });
+    const body5 = A.make_boss_body({ x: X + 5, y: Y });
+    const body6 = A.make_boss_body({ x: X - 1, y: Y });
+    const body7 = A.make_boss_body({ x: X - 2, y: Y });
+    const body8 = A.make_boss_body({ x: X - 3, y: Y });
+    const body9 = A.make_boss_body({ x: X - 4, y: Y });
+    const body10 = A.make_boss_body({ x: X - 5, y: Y });
+    world.include([boss, body1, body2, body3, body4, body5, body6, body7, body8, body9, body10]);
 }
 
 function generate_boss_bullet(world: W.world) {
@@ -294,7 +279,7 @@ function generate_boss_bullet(world: W.world) {
     });
 }
 
-function generate_boss_bomb(world: W.world){
+function generate_boss_bomb(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.BOSS) {
             const bombPos = { x: actor.location.x, y: actor.location.y + 1 };
@@ -311,7 +296,7 @@ function spawnBossBullets() {
     }, 880);
 }
 
-function spawnBossBomb(){
+function spawnBossBomb() {
     setTimeout(() => {
         const BombCount = A.count_type(world.actors, A.actorType.BOSSBOMB);
         if (BombCount < 1)
@@ -341,7 +326,7 @@ function moveBoss(world: W.world) {
             }
         });
     }
-    else 
+    else
         return;
 }
 
@@ -447,8 +432,7 @@ function gameLoop() {
     // Get the shield state before tick
     const hadShield = world.player.hasShield;
 
-    if (score > 50) 
-    {
+    if (score > 2000) {
         boss = true;
     }
 
@@ -491,30 +475,17 @@ function gameLoop() {
     }
 
     if (world.player.isDead) {
-        if (lives > 1 && checkpoint && checkpoint.level > 0) {
-            lives--;
-            terminal.grabInput(false);
-            terminal.clear();
-            terminal.red.bold(`\nRESTARTING FROM LEVEL ${checkpoint.level} CHECKPOINT...\n`);
-            terminal.yellow.bold(`Lives remaining: ${lives}\n`);
-            world = checkpoint.world;
-            score = checkpoint.score;
-            world.player.health = 10;
-            setTimeout(gameLoop, 1000);
-            return;
-        } else {
-            terminal.grabInput(false);
-            terminal.clear();
-            terminal.red.bold('\nGAME OVER !\n');
-            terminal.green.bold(`Your score: ${score}\n\n`);
-            process.exit();
-        }
+        terminal.grabInput(false);
+        terminal.clear();
+        terminal.red.bold('\nGAME OVER !\n');
+        terminal.green.bold(`Your score: ${score}\n\n`);
+        process.exit();
     }
 
     if (boss) {
         if (gameWon) {
             terminal.clear();
-        
+
             const bigMessage = [
                 ' __     ______  _    _  __              __  ______   __     _',
                 ' \\ \\   / / __ \\| |  | | \\ \\            / / /  __  \\ |  \\   | |',
@@ -525,7 +496,7 @@ function gameLoop() {
                 '                                           ',
                 '               🎉 YOU WON! 🎉              '
             ];
-        
+
             bigMessage.forEach((line, index) => {
                 terminal.moveTo(1, index + 5).cyan.bold(line);
             });
@@ -533,29 +504,29 @@ function gameLoop() {
             process.exit();
         }
         world = world.tick();
-        const existBoss = A.count_type(world.actors , A.actorType.BOSS);
-        if (existBoss === 1){
+        const existBoss = A.count_type(world.actors, A.actorType.BOSS);
+        if (existBoss === 1) {
             moveBoss(world);
-            if (counter <= 10 && timer){
+            if (counter <= 10 && timer) {
                 spawnBossBullets();
                 spawnBossBomb();
                 counter++;
             }
-            else if (counter === 11){
+            else if (counter === 11) {
                 timer = false;
                 counter--;
             }
-            else if (counter < 0){
+            else if (counter < 0) {
                 counter = 0;
                 timer = true;
             }
         }
-        else{
-            if (thereisboss){
+        else {
+            if (thereisboss) {
                 gameWon = true;
-                setTimeout(gameLoop , 50);
+                setTimeout(gameLoop, 50);
             }
-            else{
+            else {
                 generate_boss(world);
                 thereisboss = true;
             }
@@ -564,11 +535,11 @@ function gameLoop() {
             return actor.type === A.actorType.BOSS || actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET || actor.type === A.actorType.BOSSBULLET || actor.type === A.actorType.BOSSBODY || actor.type === A.actorType.BOSSBOMB;
         });
         world.actors = filteredActors;
-        setTimeout(gameLoop , 50);
+        setTimeout(gameLoop, 50);
     }
     else {
         world = world.tick();
-        setTimeout(gameLoop , 50);
+        setTimeout(gameLoop, 50);
     }
 }
 
