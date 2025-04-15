@@ -367,11 +367,11 @@ describe('Actor Tests', () => {
   test('Shield deactivation for player', () => {
     const  player = A.make_player({ x: 0, y: 0 });
     player.send({ key: "setShield", params: [true] });
-    const player1 = player.send({ key: "tick", params: [] })
+    const player1 = player.send({ key: "tick", params: [] });
     expect(player1?.hasShield).toBe(true);
     
     player1?.send({ key: "setShield", params: [false] });
-    const player2 = player1?.send({ key: "tick", params: [] })
+    const player2 = player1?.send({ key: "tick", params: [] });
     expect(player2?.hasShield).toBe(false);
     
     const unshieldedPlayer = player2?.send({ key: "tick", params: [] });

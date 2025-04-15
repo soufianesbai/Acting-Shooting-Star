@@ -133,8 +133,8 @@ describe('make_world function', () => {
 
     const world = W.make_world(player, [shooter]);
     
-    W.handleCollisions(world.player,world.actors)
-    let newWorld = world.tick();
+    W.handleCollisions(world.player,world.actors);
+    const newWorld = world.tick();
 
     expect(newWorld.player.location).toEqual({ x: 0, y: 0 });
     expect(newWorld.actors[0].location).toEqual({ x: 0, y: 0}); // moved once 
