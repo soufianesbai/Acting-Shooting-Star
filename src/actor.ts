@@ -175,7 +175,11 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10,
 
 function typeToDamage(t:actorType):number{
     switch(t){
-        case actorType.STONE || actorType.SHOOTER || actorType.SHOOTERBULLET:
+        case actorType.STONE:
+            return 1;
+        case actorType.SHOOTER:
+            return 1;
+        case actorType.SHOOTERBULLET:
             return 1;
         case actorType.BOSSBULLET: 
             return 2;
@@ -213,7 +217,7 @@ function make_player(p: position): actor {
 
 function make_stone(p: position): actor {
     const stoneCollide = (a : actor,t:actorType): actor =>{
-        if(t===actorType.PLAYER || t=== actorType.PLAYERBULLET)
+        if(t===actorType.PLAYER || t === actorType.PLAYERBULLET)
             return a.actions.hit(a,1);
         return a;
     };
@@ -232,26 +236,32 @@ function make_shooter(p: position): actor {
 }
 
 function make_bullet(p: position, speed: speed, t: actorType): actor {
-    const bulletCollide = (a : actor,ty:actorType): actor =>{
-        if(t === actorType.PLAYERBULLET){
-            switch (ty){
-                case (actorType.STONE || actorType.BOSSBOMB || actorType.BOSSBULLET || actorType.BOSS || actorType.SHOOTERBULLET || actorType.SHOOTER):
-                    return a.actions.hit(a,1);
-                default:
-                    return a;
-            }
+    const bulletCollide = 
+    (a: actor, ty: actorType): actor => {
+        if (t === actorType.PLAYERBULLET) {
+            if (ty === actorType.STONE || ty === actorType.BOSSBOMB || ty === actorType.BOSSBULLET || ty === actorType.BOSS || ty === actorType.SHOOTERBULLET || ty === actorType.SHOOTER)
+                return a.actions.hit(a, 1);
+            return a;
         }
-        else{
-            switch (ty){
-                case (actorType.PLAYERBULLET || actorType.PLAYER):
-                    return a.actions.hit(a,1);
-                default:
-                    return a;
-            }
-        }       
+        else {
+            if (ty === actorType.PLAYERBULLET || ty === actorType.PLAYER)
+                return a.actions.hit(a, 1);
+            return a;
+        }
     };
+    let health;
+    switch (t) {
+        case actorType.BOSSBOMB:
+            health = 20;
+            break;
+        case actorType.BOSSBULLET:
+            health = 2;
+            break;
+        default:
+            health = 1;
+            break;
 
-    const health = (t === actorType.BOSSBOMB) ? 20 : (t===actorType.BOSSBULLET)? 2 : 1;
+    }
     const icon = (t === actorType.BOSSBOMB) ? '💣​' : (t===actorType.PLAYERBULLET)? "-" : "•";
 
     return make_actor(p, null, health, speed, t , icon ,bulletCollide); 
