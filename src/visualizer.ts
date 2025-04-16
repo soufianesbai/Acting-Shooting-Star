@@ -335,7 +335,6 @@ let shooterSpawnRate = 1500;
 
 function spawnShooters() {
     setTimeout(() => {
-
         if (!boss && score > 500) {
             const shooterCount = world.actors.filter(actor => actor.type === A.actorType.SHOOTER).length;
             if (shooterCount < 3) {
@@ -389,7 +388,7 @@ function spawnFreezePortions() {
         }
 
         spawnFreezePortions();
-    }, 15000); // Spawn every 15 seconds
+    }, 1500); // Spawn every 15 seconds
 }
 
 function handleFreezeActivation(world: W.world) {
@@ -414,19 +413,12 @@ function gameLoop() {
     // Get the shield state before tick
     const hadShield = world.player.hasShield;
 
-    if (score > 50 && !boss) {
+    if (score > 1000 && !boss) {
         boss = true;
-        const filteredActors = world.actors.filter(actor => {
-            return actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET;
-        });
+        const filteredActors = world.actors.filter(
+            actor => (actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET)
+        );
         world = W.make_world(world.player,filteredActors);
-    }
-
-    // Update the world state
-
-    const freezeCollided = world.actors.some(actor => actor.type === A.actorType.FREEZE && actor.isDead);
-    if (freezeCollided) {
-        handleFreezeActivation(world);
     }
 
     score += 0.4;

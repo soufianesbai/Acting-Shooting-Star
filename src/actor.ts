@@ -110,12 +110,14 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10,
     const move = (a: actor, x:number, y:number): actor => {
         if (a.type === actorType.PLAYER)
             y = 0;
-        return make_actor(position_add(a.location, {x:x,y:y}), a.oldVersion, a.health, a.speed, a.type , a.icon);
+        return make_actor(position_add(a.location, {x:x,y:y}), a.oldVersion, a.health, a.speed, a.type , a.icon,a.actions.collide);
     };
 
     // Collide function: handles collision with another actor it ll be customized depeneding on actor type
     // if this custom collide is never initialized it will return 'a'
-    const collide = (customCollide)??(oldVersion?.actions["collide"])??((a: actor):actor => {return a;});
+    // if(customCollide===undefined && (oldVersion===undefined || oldVersion?.actions.collide===undefined))
+    //     throw new Error("collide function un initialized "+type);
+    const collide = (customCollide)??(oldVersion?.actions.collide)??((a: actor):actor => {return a;});
 
     const shoot = (a: actor): actor => {
         // Create a bullet in front of the player
@@ -130,32 +132,32 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10,
 
     const heal = (a: actor,heals:number=1): actor => {
         const newHealth = Math.min(a.health + heals, 10);
-        return make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type , a.icon);
+        return make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type , a.icon,a.actions.collide);
     };
 
     const hit = (a: actor,damage:number=1): actor => {
         const newHealth = a.health - damage;
-        return make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type , a.icon);
+        return make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type , a.icon,a.actions.collide);
     };
 
     const freeze = (a: actor): actor => {
         if (a.type === actorType.STONE || a.type === actorType.SHOOTER) {
-            return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0 }, a.type , a.icon);
+            return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0 }, a.type , a.icon,a.actions.collide);
         }
         return a;
     };
 
     const unfreeze = (a: actor): actor => {
         if (a.type === actorType.STONE) {
-            return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0.4 }, a.type , a.icon);
+            return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0.4 }, a.type , a.icon,a.actions.collide);
         } else if (a.type === actorType.SHOOTER) {
-            return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0.3 }, a.type , a.icon);
+            return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0.3 }, a.type , a.icon,a.actions.collide);
         }
         return a;
     };
 
     const SetShield = (a: actor,b:boolean): actor => {
-        const updatedPlayer = make_actor(a.location, a.oldVersion, a.health, a.speed, a.type , a.icon);
+        const updatedPlayer = make_actor(a.location, a.oldVersion, a.health, a.speed, a.type , a.icon,a.actions.collide);
         updatedPlayer.hasShield = b;
         return updatedPlayer;
     };
@@ -206,7 +208,7 @@ function make_player(p: position): actor {
             const frozen = currentActors.filter(
                 (a: actor) => (a.type === actorType.SHOOTER || a.type === actorType.STONE)
             );
-            frozen.forEach((a: actor) => a.send({ key: "freeze", params: [] }));
+            a.contact({ key: "freeze", params: [] },frozen);
             return a;
         }
         return a;
