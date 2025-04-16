@@ -128,17 +128,19 @@ function detectCollisions(actors: A.actor[]): [A.actor, A.actor][] {
     a1.location.x === a2.location.x && a1.location.y === a2.location.y;
 
   const haveCollided = ([a1, a2]: [A.actor, A.actor]): boolean => {
-    if (a1.oldVersion === null || a2.oldVersion === null || a1.type === a2.type) {
+    if ((a1.oldVersion === null && a2.oldVersion === null)|| a1.type === a2.type) {
       return false;
     }
+    const a1Old = a1.oldVersion?.location ?? a1.location;
+    const a2Old = a2.oldVersion?.location ?? a2.location;
     if ((a1.location.x === a2.location.x) &&
-      ((a1.oldVersion.location.y < a2.oldVersion.location.y && a1.location.y > a2.location.y) ||
-        (a1.oldVersion.location.y > a2.oldVersion.location.y && a1.location.y < a2.location.y))) {
+      ((a1Old.y < a2Old.y && a1.location.y > a2.location.y) ||
+        (a1Old.y > a2Old.y && a1.location.y < a2.location.y))) {
       return true;
     }
     if ((a1.location.y === a2.location.y) &&
-      ((a1.oldVersion.location.x < a2.oldVersion.location.x && a1.location.x > a2.location.x) ||
-        (a1.oldVersion.location.x > a2.oldVersion.location.x && a1.location.x < a2.location.x))) {
+      ((a1Old.x < a2Old.x && a1.location.x > a2.location.x) ||
+        (a1Old.x > a2Old.x && a1.location.x < a2.location.x))) {
       return true;
     }
     return false;
