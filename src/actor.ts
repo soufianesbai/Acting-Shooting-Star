@@ -44,6 +44,16 @@ type actor = {
     icon: string;
 };
 
+type score = {
+    total: number; // Actual score
+    bosstime: boolean; // True if time to activate boss
+    actions: { [key: string]: (s: score, ...rest: any) => score }; // Actions the score can perform
+    update: (score: score) => score; // Function to update the actor's state
+    send: (message: message) => score | void; // Function to process a message
+    oldScore: score | null; // Stocks the previous score
+    isBossDead?: boolean; // Indicates if the boss is dead
+}
+
 // Adds two positions together 
 function position_add(p1: position, p2: position): position {
     return { x: p1.x + p2.x, y: p1.y + p2.y };
@@ -349,11 +359,71 @@ function revertActor(a: actor, steps: number): actor {
     return current;
 }
 
+// type score = {
+//     total: number; // Actual score
+//     bosstime: boolean; // True if time to activate boss
+//     actions: { [key: string]: () => score }; // Actions the score can perform
+//     update: (score: score) => score; // Function to update the actor's state
+//     send: (message: message) => score | void; // Function to process a message
+//     oldScore: score | null; // Stocks the previous score
+//     isBossDead?: boolean; // Indicates if the boss is dead
+// }
+
+function make_score(total: number , oldScore: score | null , isBossDead: boolean = false): score{
+    const s: score = {
+        total: total,
+        bosstime : (total > 2000) ? true : false,
+        oldScore : oldScore,
+        actions : {},
+        isBossDead : isBossDead,
+        update: (oldScore: score): score => oldScore,
+
+        send: (m: message) => {
+            const oldUpdate = s.update;
+            const k = m.key;
+            const action = s.actions[k];
+            // If the message is a "tick", update the actor and store the old version
+            if (k === "tick") {
+                const updated = oldUpdate(s); 
+                if(updated === s){
+                    return make_score(s.total , s)
+                }else{
+                    updated.oldScore = s;
+                }
+                return updated;
+            }
+
+            // Otherwise, modify the update function based on the action received
+            else if (action) {
+                s.update = (oldScore: score): score => {
+                    return action(oldUpdate(oldScore), ...m.params);
+                };
+            }
+            return undefined;
+        },
+    }
+
+    const add = (s: score , total:number): score => {
+        const newTotal = s.total + total;
+        return make_score(newTotal , s);
+    };
+
+    const kill_boss = (s: score): score => {
+        return make_score(s.total , s , true);
+    }
+
+    s.actions.add = add,
+    s.actions.kill_boss = kill_boss;
+
+    return s;
+}
+
 export {
     position,
     speed,
     message,
     actor,
+    score,
     actorType,
     position_add,
     make_actor,
@@ -366,6 +436,7 @@ export {
     make_freeze,
     make_boss,
     make_boss_body,
+    make_score,
     count_type,
     revertActor,
 };
