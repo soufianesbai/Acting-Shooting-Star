@@ -111,7 +111,7 @@ function make_world(player: A.actor, actors: A.actor[], score: A.score , oldWorl
       for (let i = 0; i < steps; i++) {
         currentWorld = currentWorld?.oldWorld;
         if (currentWorld === undefined || currentWorld === null)
-          currentScore = A.make_score(0 , null)
+          currentScore = A.make_score(0 , null);
         else
           currentScore = currentWorld.score;
         if (currentWorld === null) {

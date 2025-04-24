@@ -386,7 +386,7 @@ function make_score(total: number , oldScore: score | null , isBossDead: boolean
             if (k === "tick") {
                 const updated = oldUpdate(s); 
                 if(updated === s){
-                    return make_score(s.total , s)
+                    return make_score(s.total , s);
                 }else{
                     updated.oldScore = s;
                 }
@@ -401,7 +401,7 @@ function make_score(total: number , oldScore: score | null , isBossDead: boolean
             }
             return undefined;
         },
-    }
+    };
 
     const add = (s: score , total:number): score => {
         const newTotal = s.total + total;
@@ -410,7 +410,7 @@ function make_score(total: number , oldScore: score | null , isBossDead: boolean
 
     const kill_boss = (s: score): score => {
         return make_score(s.total , s , true);
-    }
+    };
 
     s.actions.add = add,
     s.actions.kill_boss = kill_boss;

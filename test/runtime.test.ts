@@ -14,7 +14,7 @@ describe('make_world function', () => {
     testActor1 = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     testActor2 = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
     testActor3 = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-    score = A.make_score(0 , null)
+    score = A.make_score(0 , null);
     world = W.make_world(player, [testActor1, testActor2] , score);
   });
 
