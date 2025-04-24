@@ -49,7 +49,7 @@ type score = {
     bosstime: boolean; // True if time to activate boss
     actions: { [key: string]: (s: score, ...rest: any) => score }; // Actions the score can perform
     update: (score: score) => score; // Function to update the actor's state
-    send: (message: message) => score | void; // Function to process a message
+    transfer: (message: message) => score | void; // Function to process a message
     oldScore: score | null; // Stocks the previous score
     isBossDead?: boolean; // Indicates if the boss is dead
 }
@@ -372,13 +372,13 @@ function revertActor(a: actor, steps: number): actor {
 function make_score(total: number , oldScore: score | null , isBossDead: boolean = false): score{
     const s: score = {
         total: total,
-        bosstime : (total > 2000) ? true : false,
+        bosstime : (total > 600) ? true : false,
         oldScore : oldScore,
         actions : {},
         isBossDead : isBossDead,
         update: (oldScore: score): score => oldScore,
 
-        send: (m: message) => {
+        transfer: (m: message) => {
             const oldUpdate = s.update;
             const k = m.key;
             const action = s.actions[k];

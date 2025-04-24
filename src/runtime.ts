@@ -9,9 +9,10 @@ type world = {
   revert: (steps?: number) => world;
   added: A.actor[], // Stores newly added actors before the next tick
   oldWorld: world | null;
+  score: A.score;
 }
 
-function make_world(player: A.actor, actors: A.actor[], oldWorld: world | null = null): world {
+function make_world(player: A.actor, actors: A.actor[], score: A.score , oldWorld: world | null = null): world {
   const w: world = {
     player: player,
     // Initialize actors and assign a `create` function to each one
@@ -19,6 +20,8 @@ function make_world(player: A.actor, actors: A.actor[], oldWorld: world | null =
       actor.create = (a: A.actor) => w.include([a]); // Allows the actor to create other actors
       return actor;
     }),
+
+    score: score,
 
     // Modified tick function to include collision handling
     tick: (): world => {
@@ -35,8 +38,17 @@ function make_world(player: A.actor, actors: A.actor[], oldWorld: world | null =
         return newActor ?? actor;
       });
 
-      let livingActors = updatedActors.filter(actor => !actor.isDead);
-
+      let livingActors = updatedActors.filter(actor => {
+        if (actor.isDead){
+          if (actor.type === A.actorType.STONE)
+            score.transfer({key: "add" , params: [20]});
+          else if (actor.type === A.actorType.SHOOTER)
+            score.transfer({key: "add" , params: [50]});
+          return false;
+        }
+        else 
+          return true;
+      });
       // Filter out dead actors
       livingActors = [...livingActors, ...w.added];
 
@@ -52,8 +64,10 @@ function make_world(player: A.actor, actors: A.actor[], oldWorld: world | null =
         a.create = (b: A.actor) => w.include([b]);
       });
 
+      const updatedScore: A.score = score.transfer({key: "tick" , params: []}) ?? score;
+
       // Create a new world with the living actors and the new ones
-      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors, w);
+      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors, updatedScore);
 
       const shouldHaveShield = hadShield || updatedPlayer.hasShield;
       worldWithUpdatedActors.player.hasShield = shouldHaveShield;
@@ -93,17 +107,21 @@ function make_world(player: A.actor, actors: A.actor[], oldWorld: world | null =
 
     revert: (steps: number = 1): world => {
       let currentWorld: world | null = w;
+      let currentScore: A.score = w.score;
       for (let i = 0; i < steps; i++) {
         currentWorld = currentWorld?.oldWorld;
+        if (currentWorld === undefined || currentWorld === null)
+          currentScore = A.make_score(0 , null)
+        else
+          currentScore = currentWorld.score;
         if (currentWorld === null) {
           return w; 
         }
       }
 
-      const revertedWorld = make_world(currentWorld.player, currentWorld.actors);
+      const revertedWorld = make_world(currentWorld.player, currentWorld.actors, currentScore);
 
       revertedWorld.oldWorld = currentWorld.oldWorld;
-
       return revertedWorld;
     },
 
