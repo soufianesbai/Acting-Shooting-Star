@@ -16,6 +16,7 @@ terminal.grabInput(true);
 
 const player = A.make_player({ x: Math.floor(GRID_WIDTH / 2), y: GRID_HEIGHT });
 let world = W.make_world(player, [] , A.make_score(0 , null));
+let gameHistory = W.make_snapshot(world, 0);
 
 let oldHealth = 10;
 let hits = 0;
@@ -147,7 +148,7 @@ terminal.on('key', (name: string) => {
         world.player.send({ key: "shoot", params: [] });
     }
     if (name === 't' || name === 'T') {
-        world = world.revert(5);
+        world = gameHistory.revert(5);
         renderWorld(world);
     }
 });
@@ -508,10 +509,12 @@ function gameLoop() {
         }
         
         world = world.tick();
+        gameHistory = gameHistory.save(world);
         setTimeout(gameLoop, 50);
     }
     else {
         world = world.tick();
+        gameHistory = gameHistory.save(world);
         setTimeout(gameLoop, 50);
     }
 }

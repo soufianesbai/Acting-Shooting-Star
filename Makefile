@@ -13,7 +13,7 @@ test:
 	NODE_OPTIONS="$$NODE_OPTIONS --experimental-vm-modules" npx jest -c jest.config.ts
 
 run:
-	echo "Run one game"
+	node dist/src/visualizer.js
 
 watch:
 	npx tsc -w -p tsconfig.json

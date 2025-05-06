@@ -6,13 +6,49 @@ type world = {
   tick: () => world;  // Updates the world and returns a new updated version
   transmit: (messages: A.message[]) => void; // Sends a list of messages to all actors
   include: (newActors: A.actor[]) => void; // Adds new actors to the world
-  revert: (steps?: number) => world;
   added: A.actor[], // Stores newly added actors before the next tick
-  oldWorld: world | null;
   score: A.score;
 }
 
-function make_world(player: A.actor, actors: A.actor[], score: A.score , oldWorld: world | null = null): world {
+type snapshot = {
+  worlds: world[];
+  count: number;
+  current: number;
+
+  save: (w: world) => snapshot;
+  revert: (steps?: number) => world;
+}
+
+function make_snapshot(initialWorld: world, count: number): snapshot {
+  const snap: snapshot = {
+    worlds: [initialWorld],
+    count: count,
+    current: 0,
+
+    save: (w: world): snapshot => {
+      if (snap.current < snap.worlds.length - 1) {
+        snap.worlds = snap.worlds.slice(0, snap.current + 1);
+      }
+
+      snap.worlds.push(w);
+
+      snap.current = snap.worlds.length - 1;
+
+      return snap;
+    },
+
+    revert: (steps: number = 1): world => {
+      const newIndex = Math.max(0, snap.current - steps);
+      snap.current = newIndex;
+
+      return snap.worlds[newIndex];
+    }
+  };
+
+  return snap;
+}
+
+function make_world(player: A.actor, actors: A.actor[], score: A.score, oldWorld: world | null = null): world {
   const w: world = {
     player: player,
     // Initialize actors and assign a `create` function to each one
@@ -39,14 +75,14 @@ function make_world(player: A.actor, actors: A.actor[], score: A.score , oldWorl
       });
 
       let livingActors = updatedActors.filter(actor => {
-        if (actor.isDead){
+        if (actor.isDead) {
           if (actor.type === A.actorType.STONE)
-            score.transfer({key: "add" , params: [20]});
+            score.transfer({ key: "add", params: [20] });
           else if (actor.type === A.actorType.SHOOTER)
-            score.transfer({key: "add" , params: [50]});
+            score.transfer({ key: "add", params: [50] });
           return false;
         }
-        else 
+        else
           return true;
       });
       // Filter out dead actors
@@ -64,7 +100,7 @@ function make_world(player: A.actor, actors: A.actor[], score: A.score , oldWorl
         a.create = (b: A.actor) => w.include([b]);
       });
 
-      const updatedScore: A.score = score.transfer({key: "tick" , params: []}) ?? score;
+      const updatedScore: A.score = score.transfer({ key: "tick", params: [] }) ?? score;
 
       // Create a new world with the living actors and the new ones
       const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors, updatedScore);
@@ -96,7 +132,7 @@ function make_world(player: A.actor, actors: A.actor[], score: A.score , oldWorl
 
       // Create a copy of each actor before adding them to avoid unwanted modifications
       const newActorswithCreate = newActors.map((actor: A.actor) => {
-        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.speed, actor.type , actor.icon,actor.actions.collide); // Create an exact copy of the actor
+        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.speed, actor.type, actor.icon, actor.actions.collide); // Create an exact copy of the actor
         copy.create = (b: A.actor) => w.include([b]);  // Ensures the copied actor can create new actors
         return copy;
       });
@@ -105,28 +141,7 @@ function make_world(player: A.actor, actors: A.actor[], score: A.score , oldWorl
       w.added = [...oldAdded, ...newActorswithCreate];
     },
 
-    revert: (steps: number = 1): world => {
-      let currentWorld: world | null = w;
-      let currentScore: A.score = w.score;
-      for (let i = 0; i < steps; i++) {
-        currentWorld = currentWorld?.oldWorld;
-        if (currentWorld === undefined || currentWorld === null)
-          currentScore = A.make_score(0 , null);
-        else
-          currentScore = currentWorld.score;
-        if (currentWorld === null) {
-          return w; 
-        }
-      }
-
-      const revertedWorld = make_world(currentWorld.player, currentWorld.actors, currentScore);
-
-      revertedWorld.oldWorld = currentWorld.oldWorld;
-      return revertedWorld;
-    },
-
     added: [], // List of actors waiting to be added in the next tick
-    oldWorld: oldWorld,
   };
 
   w.player.create = (b: A.actor) => w.include([b]);
@@ -146,7 +161,7 @@ function detectCollisions(actors: A.actor[]): [A.actor, A.actor][] {
     a1.location.x === a2.location.x && a1.location.y === a2.location.y;
 
   const haveCollided = ([a1, a2]: [A.actor, A.actor]): boolean => {
-    if ((a1.oldVersion === null && a2.oldVersion === null)|| a1.type === a2.type) {
+    if ((a1.oldVersion === null && a2.oldVersion === null) || a1.type === a2.type) {
       return false;
     }
     const a1Old = a1.oldVersion?.location ?? a1.location;
@@ -177,13 +192,15 @@ function handleCollisions(player: A.actor, actors: A.actor[]) {
 
   // Process all collisions
   collisions.forEach(([a1, a2]) => {
-    a1.send({key:"collide",params:[a2.type,actors]});
-    a2.send({key:"collide",params:[a1.type,actors]});
+    a1.send({ key: "collide", params: [a2.type, actors] });
+    a2.send({ key: "collide", params: [a1.type, actors] });
   });
 }
 
 export {
   world,
+  snapshot,
+  make_snapshot,
   make_world,
   detectCollisions,
   handleCollisions,
