@@ -3,11 +3,11 @@ import * as A from '#src/actor.js';
 type world = {
   player: A.actor;
   actors: A.actor[]; // List of active actors in the world
+  score: A.actor;
   tick: () => world;  // Updates the world and returns a new updated version
   transmit: (messages: A.message[]) => void; // Sends a list of messages to all actors
   include: (newActors: A.actor[]) => void; // Adds new actors to the world
   added: A.actor[], // Stores newly added actors before the next tick
-  score: A.score;
 }
 
 type snapshot = {
@@ -48,7 +48,7 @@ function make_snapshot(initialWorld: world, count: number): snapshot {
   return snap;
 }
 
-function make_world(player: A.actor, actors: A.actor[], score: A.score, oldWorld: world | null = null): world {
+function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
   const w: world = {
     player: player,
     // Initialize actors and assign a `create` function to each one
@@ -57,10 +57,13 @@ function make_world(player: A.actor, actors: A.actor[], score: A.score, oldWorld
       return actor;
     }),
 
-    score: score,
+    score : score,
 
     // Modified tick function to include collision handling
     tick: (): world => {
+      w.score.send({ key: "increment", params: [] });
+
+      const updatedScore = w.score.send({ key: "tick", params: [] }) as A.actor;
 
       const hadShield = w.player.hasShield;
 
@@ -74,17 +77,8 @@ function make_world(player: A.actor, actors: A.actor[], score: A.score, oldWorld
         return newActor ?? actor;
       });
 
-      let livingActors = updatedActors.filter(actor => {
-        if (actor.isDead) {
-          if (actor.type === A.actorType.STONE)
-            score.transfer({ key: "add", params: [20] });
-          else if (actor.type === A.actorType.SHOOTER)
-            score.transfer({ key: "add", params: [50] });
-          return false;
-        }
-        else
-          return true;
-      });
+      let livingActors = updatedActors.filter(actor => !actor.isDead);
+
       // Filter out dead actors
       livingActors = [...livingActors, ...w.added];
 
@@ -99,8 +93,6 @@ function make_world(player: A.actor, actors: A.actor[], score: A.score, oldWorld
       livingActors.forEach((a: A.actor) => {
         a.create = (b: A.actor) => w.include([b]);
       });
-
-      const updatedScore: A.score = score.transfer({ key: "tick", params: [] }) ?? score;
 
       // Create a new world with the living actors and the new ones
       const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors, updatedScore);

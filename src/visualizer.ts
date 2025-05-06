@@ -6,7 +6,6 @@ type Timeout = ReturnType<typeof setTimeout>;
 
 import * as A from '#src/actor.js';
 import * as W from '#src/runtime.js';
-import { exit } from 'process';
 
 const GRID_WIDTH = 60;
 const GRID_HEIGHT = 34;
@@ -15,7 +14,8 @@ terminal.clear();
 terminal.grabInput(true);
 
 const player = A.make_player({ x: Math.floor(GRID_WIDTH / 2), y: GRID_HEIGHT });
-let world = W.make_world(player, [] , A.make_score(0 , null));
+let score = A.make_score(0);
+let world = W.make_world(player, [], score);
 let gameHistory = W.make_snapshot(world, 0);
 
 let oldHealth = 10;
@@ -31,11 +31,11 @@ let freezeActive = false;
 const freezeDuration = 5000;
 let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
 const lives = 3;
-// let boss = false;
-// let thereisboss = false;
+let boss = false;
+let thereisboss = false;
 let counter = 0;
 let timer = true;
-// let gameWon = false;
+let gameWon = false;
 
 const generateBorder = (width: number, height: number): string =>
     [
@@ -57,19 +57,19 @@ function renderWorld(world: W.world) {
 
     // Displaying the player
     if (world.player.hasShield) {
-        terminal.moveTo(world.player.location.x, world.player.location.y-1).blue('🛡️');
-    } 
+        terminal.moveTo(world.player.location.x, world.player.location.y - 1).blue('🛡️');
+    }
     terminal.moveTo(world.player.location.x, world.player.location.y).green('🚀');
-    
+
 
     // Displaying other actors
-    world.actors.forEach(actor => { 
+    world.actors.forEach(actor => {
         terminal.moveTo(actor.location.x, actor.location.y).white(actor.icon);
     });
 
-    if (world.score.total > 400) { level = 3; }
-    else if (world.score.total > 200) { level = 2; }
-    else if (world.score.total > 100) { level = 1; }
+    if (world.score.score > 1000) stoneSpawnRate = 500;
+    if (world.score.score > 500) stoneSpawnRate = 700;
+    if (world.score.score > 200) stoneSpawnRate = 1000;
 
     let healthDisplayer = (world.player.health < 10) ? (`${world.player.health} `) : `${world.player.health}`;
     if (world.player.health < oldHealth) {
@@ -113,7 +113,7 @@ function renderWorld(world: W.world) {
     terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red(`║  level: ${level}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 5).red('║');
     terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║                             ║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 7).red(`║  Score: ${Math.floor(world.score.total)}`);
+    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 7).red(`║  Score: ${Math.floor(world.score.score)}`);
     terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 7).red('║');
 
     terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 8).red('╚═════════════════════════════╝');
@@ -125,7 +125,7 @@ function renderWorld(world: W.world) {
     } else {
         terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Shield: INACTIVE           ║');
     }
-    if (world.score.bosstime) {
+    if (boss) {
         const Boss = world.actors.find(actor => actor.type === A.actorType.BOSS);
         if (Boss)
             terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 10).red(`Boss health: ${Boss.health}`);
@@ -247,7 +247,7 @@ function generate_boss_bullet(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.BOSS) {
             const bullet1Pos = { x: actor.location.x, y: actor.location.y + 1 };
-            const bullet1 = A.make_bullet(bullet1Pos , { x: 0, y: 1 }, A.actorType.BOSSBULLET);
+            const bullet1 = A.make_bullet(bullet1Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
             const bullet2Pos = { x: actor.location.x + 3, y: actor.location.y + 1 };
             const bullet2 = A.make_bullet(bullet2Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
             const bullet3Pos = { x: actor.location.x - 3, y: actor.location.y + 1 };
@@ -261,7 +261,7 @@ function generate_boss_bomb(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.BOSS) {
             const bombPos = { x: actor.location.x, y: actor.location.y + 1 };
-            const Bomb = A.make_bullet(bombPos,{x:0,y:0.3},A.actorType.BOSSBOMB);
+            const Bomb = A.make_bullet(bombPos, { x: 0, y: 0.3 }, A.actorType.BOSSBOMB);
             world.include([Bomb]);
         }
     });
@@ -291,7 +291,7 @@ function moveBoss(world: W.world) {
     const boss_pos = boss.location;
     const X = boss_pos.x - player_pos.x;
     if (X < 0.6) {
-        if( boss_pos.x >=GRID_WIDTH-6)
+        if (boss_pos.x >= GRID_WIDTH - 6)
             return;
         world.actors.forEach(actor => {
             if (actor.type === A.actorType.BOSS || actor.type === A.actorType.BOSSBODY) {
@@ -300,7 +300,7 @@ function moveBoss(world: W.world) {
         });
     }
     else if (X > 0) {
-        if(boss_pos.x<=6)
+        if (boss_pos.x <= 6)
             return;
         world.actors.forEach(actor => {
             if (actor.type === A.actorType.BOSS || actor.type === A.actorType.BOSSBODY) {
@@ -319,13 +319,13 @@ function spawnStones() {
     setTimeout(() => {
         const stoneCount = world.actors.filter(actor => actor.type === A.actorType.STONE).length;
 
-        if (!world.score.bosstime && stoneCount < 7) {
+        if (!boss && stoneCount < 7) {
             generateStone(world);
         }
 
-        if (world.score.total > 400) stoneSpawnRate = 500;
-        if (world.score.total > 200) stoneSpawnRate = 700;
-        if (world.score.total > 100) stoneSpawnRate = 1000;
+        if (world.score.score > 1000) stoneSpawnRate = 500;
+        if (world.score.score > 500) stoneSpawnRate = 700;
+        if (world.score.score > 200) stoneSpawnRate = 1000;
 
         spawnStones();
     }, stoneSpawnRate);
@@ -335,12 +335,12 @@ let shooterSpawnRate = 1500;
 
 function spawnShooters() {
     setTimeout(() => {
-        if (!world.score.bosstime && world.score.total > 500) {
+        if (!boss && world.score.score > 500) {
             const shooterCount = world.actors.filter(actor => actor.type === A.actorType.SHOOTER).length;
             if (shooterCount < 3) {
                 generateShooter(world);
             }
-            if (world.score.total > 1000) shooterSpawnRate = 1000;
+            if (world.score.score > 1000) shooterSpawnRate = 1000;
         }
 
         spawnShooters();
@@ -360,7 +360,7 @@ function spawnMagicPortions() {
     setTimeout(() => {
         const magicPortionCount = A.count_type(world.actors, A.actorType.POWERUP);
 
-        if (!world.score.bosstime && magicPortionCount < 1) {
+        if (!boss && magicPortionCount < 1) {
             generate_magicPortion(world);
         }
 
@@ -372,7 +372,7 @@ function spawnShieldPortions() {
     setTimeout(() => {
         const shieldCount = A.count_type(world.actors, A.actorType.SHIELD);
 
-        if (!world.score.bosstime && shieldCount < 1) {
+        if (!boss && shieldCount < 1) {
             generate_shieldPortion(world);
         }
         spawnShieldPortions();
@@ -383,7 +383,7 @@ function spawnFreezePortions() {
     setTimeout(() => {
         const freezeCount = A.count_type(world.actors, A.actorType.FREEZE);
 
-        if (!world.score.bosstime && freezeCount < 1) {  // Max 1 freeze portion at a time
+        if (!boss && freezeCount < 1) {  // Max 1 freeze portion at a time
             generate_freezePortion(world);
         }
 
@@ -413,12 +413,12 @@ function gameLoop() {
     // Get the shield state before tick
     const hadShield = world.player.hasShield;
 
-    if (world.score.total > 1000 && !world.score.bosstime) {
-        world.score.bosstime = true;
+    if (world.score.score > 1000 && !boss) {
+        boss = true;
         const filteredActors = world.actors.filter(
             actor => (actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET)
         );
-        world = W.make_world(world.player,filteredActors,world.score);
+        world = W.make_world(world.player, filteredActors, score);
     }
 
     world = constrainToGrid(world);
@@ -455,12 +455,12 @@ function gameLoop() {
         terminal.grabInput(false);
         terminal.clear();
         terminal.red.bold('\nGAME OVER !\n');
-        terminal.green.bold(`Your score: ${world.score.total}\n\n`);
+        terminal.green.bold(`Your score: ${score}\n\n`);
         process.exit();
     }
 
-    if (world.score.bosstime) {
-        if (world.score.isBossDead) {
+    if (boss) {
+        if (gameWon) {
             terminal.clear();
 
             const bigMessage = [
@@ -481,7 +481,7 @@ function gameLoop() {
             process.exit();
         }
         const existBoss = A.count_type(world.actors, A.actorType.BOSS);
-        const wait = 20; 
+        const wait = 20;
         if (existBoss === 1) {
             moveBoss(world);
             if (counter <= wait && timer) {
@@ -489,7 +489,7 @@ function gameLoop() {
                 spawnBossBomb();
                 counter++;
             }
-            else if ((counter === (wait+1))||!timer) {
+            else if ((counter === (wait + 1)) || !timer) {
                 timer = false;
                 counter--;
             }
@@ -499,21 +499,24 @@ function gameLoop() {
             }
         }
         else {
-            if (world.score.isBossDead) {
+            if (thereisboss) {
+                gameWon = true;
                 setTimeout(gameLoop, 50);
             }
             else {
                 generate_boss(world);
-                world.score.isBossDead = true;
+                thereisboss = true;
             }
         }
-        
+
         world = world.tick();
+        score = world.score;
         gameHistory = gameHistory.save(world);
         setTimeout(gameLoop, 50);
     }
     else {
         world = world.tick();
+        score = world.score;
         gameHistory = gameHistory.save(world);
         setTimeout(gameLoop, 50);
     }

@@ -10,7 +10,7 @@ fix:
 	npx eslint src test --fix
 
 test:
-	NODE_OPTIONS="$$NODE_OPTIONS --experimental-vm-modules" npx jest -c jest.config.ts
+	NODE_OPTIONS="$$NODE_OPTIONS --experimental-vm-modules" npx jest -c jest.config.ts --coverage
 
 run:
 	node dist/src/visualizer.js
