@@ -195,12 +195,7 @@ function renderWorld(world: W.world) {
     } else {
         terminal.moveTo(uiRightColumn, uiStartY + 4).red('║  Shield: INACTIVE           ║');
     }
-<<<<<<< HEAD
-    if (world.score.score > 100) {
-=======
-
-    if (boss) {
->>>>>>> refs/remotes/origin/master
+    if (world.score.score > 2000) {
         const Boss = world.actors.find(actor => actor.type === A.actorType.BOSS);
         if (Boss) {
             const bossHealthBar = renderHealthBar(Boss.health, 100, 15);
@@ -531,7 +526,6 @@ function bossLoop(counter: number, shoot: boolean) {
     }
 
     if (world.player.isDead) {
-        showGameOver();
         return;
     }
 
