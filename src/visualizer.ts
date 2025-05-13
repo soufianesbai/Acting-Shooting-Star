@@ -34,10 +34,6 @@ const freezeDuration = 5000;
 let freezeTimeout: ReturnType<typeof setTimeout> | null = null;
 const lives = 3;
 let boss = false;
-let thereisboss = false;
-let counter = 0;
-let timer = true;
-let gameWon = false;
 
 const generateBorder = (width: number, height: number): string =>
     [
@@ -127,7 +123,7 @@ function renderWorld(world: W.world) {
     } else {
         terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Shield: INACTIVE           ║');
     }
-    if (boss) {
+    if (world.score.score > 100) {
         const Boss = world.actors.find(actor => actor.type === A.actorType.BOSS);
         if (Boss)
             terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 10).red(`Boss health: ${Boss.health}`);
@@ -287,7 +283,7 @@ function spawnBossBomb() {
         if (BombCount < 1)
             generate_boss_bomb(world);
         spawnBossBomb();
-    }, 500);
+    }, 5000);
 }
 
 function moveBoss(world: W.world) {
@@ -413,47 +409,27 @@ function handleFreezeActivation(world: W.world) {
     }, freezeDuration);
 }
 
-
-
-function gameLoop() {
-
-    // Get the shield state before tick
+function bossLoop(counter: number, shoot: boolean) {
     const hadShield = world.player.hasShield;
-
-    if (world.score.score > 1000 && !boss) {
-        boss = true;
-        const filteredActors = world.actors.filter(
-            actor => (actor.type === A.actorType.SHOOTERBULLET || actor.type === A.actorType.PLAYERBULLET)
-        );
-        world = W.make_world(world.player, filteredActors, score);
-    }
 
     world = constrainToGrid(world);
 
-    // Ensure shield state is consistent
     if (hadShield && !world.player.hasShield) {
         world.player.hasShield = true;
     }
 
-    // Handle shield activation and timer
     if (world.player.hasShield && !shieldActive) {
         shieldActive = true;
-
-        if (shieldTimeout) {
-            clearTimeout(shieldTimeout);
-        }
+        if (shieldTimeout) clearTimeout(shieldTimeout);
 
         shieldTimeout = setTimeout(() => {
-            // Deactivate shield directly on the player object
             world.player.hasShield = false;
             shieldActive = false;
-
         }, shieldDuration);
     }
 
     renderWorld(world);
 
-    // Additional check in case shield state was changed during render
     if (hadShield && !world.player.hasShield && !shieldActive) {
         world.player.hasShield = true;
     }
@@ -466,67 +442,111 @@ function gameLoop() {
         process.exit();
     }
 
-    if (boss) {
-        if (gameWon) {
-            terminal.clear();
+    const bossActor = world.actors.find(actor => actor.type === A.actorType.BOSS);
+    const bossExists = bossActor !== undefined;
+    const bossAlive = bossActor && bossActor.health > 0;
 
-            const bigMessage = [
-                ' __     ______  _    _  __              __  ______   __     _',
-                ' \\ \\   / / __ \\| |  | | \\ \\            / / /  __  \\ |  \\   | |',
-                '  \\ \\_/ / |  | | |  | |  \\ \\    __    / /  | |  | | |   \\  | |',
-                '   \\   /| |  | | |  | |   \\ \\  /  \\  / /   | |  | | | |\\ \\ | |',
-                '    | | | |__| | |__| |    \\ \\/ /\\ \\/ /    | |__| | | | \\ \\| |',
-                '    |_|  \\____/ \\____/      \\__/  \\__/     \\______/ |_|  \\___|',
-                '                                           ',
-                '               🎉 YOU WON! 🎉              '
-            ];
+    if (!bossExists && !boss) {
+        generate_boss(world);
+        boss = true;
+    } else if (!bossAlive && boss) {
+        terminal.clear();
+        const bigMessage = [
+            ' __     ______  _    _  __              __  ______   __     _',
+            ' \\ \\   / / __ \\| |  | | \\ \\            / / /  __  \\ |  \\   | |',
+            '  \\ \\_/ / |  | | |  | |  \\ \\    __    / /  | |  | | |   \\  | |',
+            '   \\   /| |  | | |  | |   \\ \\  /  \\  / /   | |  | | | |\\ \\ | |',
+            '    | | | |__| | |__| |    \\ \\/ /\\ \\/ /    | |__| | | | \\ \\| |',
+            '    |_|  \\____/ \\____/      \\__/  \\__/     \\______/ |_|  \\___|',
+            '                                           ',
+            '               🎉 YOU WON! 🎉              '
+        ];
 
-            bigMessage.forEach((line, index) => {
-                terminal.moveTo(1, index + 5).cyan.bold(line);
-            });
-            terminal.cyan.bold(`\n`);
-            process.exit();
-        }
-        const existBoss = count_type(world.actors, A.actorType.BOSS);
-        const wait = 20;
-        if (existBoss === 1) {
-            moveBoss(world);
-            if (counter <= wait && timer) {
-                spawnBossBullets();
-                spawnBossBomb();
-                counter++;
-            }
-            else if ((counter === (wait + 1)) || !timer) {
-                timer = false;
-                counter--;
-            }
-            else if (counter < -500) {
-                counter = 0;
-                timer = true;
-            }
-        }
-        else {
-            if (thereisboss) {
-                gameWon = true;
-                setTimeout(gameLoop, 50);
-            }
-            else {
-                generate_boss(world);
-                thereisboss = true;
-            }
-        }
-
-        world = world.tick();
-        score = world.score;
-        gameHistory = gameHistory.save(world);
-        setTimeout(gameLoop, 50);
+        bigMessage.forEach((line, index) => {
+            terminal.moveTo(1, index + 5).cyan.bold(line);
+        });
+        terminal.cyan.bold('\n');
+        process.exit();
     }
-    else {
-        world = world.tick();
-        score = world.score;
-        gameHistory = gameHistory.save(world);
-        setTimeout(gameLoop, 50);
+
+    const new_counter = (counter + 1) % 60;
+
+    const nbBossBullets = count_type(world.actors, A.actorType.BOSSBULLET);
+    const nbBossBombs = count_type(world.actors, A.actorType.BOSSBOMB);
+    const totalProjectiles = nbBossBullets + nbBossBombs;
+    const maxBossProjectiles = 20;
+
+    if (totalProjectiles < maxBossProjectiles) {
+        if (new_counter % 10 === 0) {
+            spawnBossBullets();
+        }
+        if (new_counter % 30 === 0) {
+            spawnBossBomb();
+        }
     }
+
+    moveBoss(world);
+
+    world = world.tick();
+    score = world.score;
+
+    // Supprime seulement les entités inutiles
+    world.actors = world.actors.filter(actor =>
+        actor.type !== A.actorType.SHOOTER &&
+        actor.type !== A.actorType.STONE
+    );
+
+    gameHistory = gameHistory.save(world);
+
+    setTimeout(() => bossLoop(new_counter, shoot), 50);
+}
+
+
+
+
+function gameLoop() {
+    const hadShield = world.player.hasShield;
+
+    if (world.score.score > 2000) {
+        bossLoop(0, true);
+        return;
+    }
+
+    world = constrainToGrid(world);
+
+    if (hadShield && !world.player.hasShield) {
+        world.player.hasShield = true;
+    }
+
+    if (world.player.hasShield && !shieldActive) {
+        shieldActive = true;
+        if (shieldTimeout) clearTimeout(shieldTimeout);
+
+        shieldTimeout = setTimeout(() => {
+            world.player.hasShield = false;
+            shieldActive = false;
+        }, shieldDuration);
+    }
+
+    renderWorld(world);
+
+    if (hadShield && !world.player.hasShield && !shieldActive) {
+        world.player.hasShield = true;
+    }
+
+    if (world.player.isDead) {
+        terminal.grabInput(false);
+        terminal.clear();
+        terminal.red.bold('\nGAME OVER !\n');
+        terminal.green.bold(`Your score: ${score}\n\n`);
+        process.exit();
+    }
+
+    world = world.tick();
+    score = world.score;
+    gameHistory = gameHistory.save(world);
+
+    setTimeout(gameLoop, 50);
 }
 
 // Start the game loop
