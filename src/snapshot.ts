@@ -2,16 +2,14 @@ import * as W from '#src/runtime.js';
 
 type snapshot = {
     worlds: W.world[];
-    count: number;
     current: number;
     save: (w: W.world) => snapshot;
     revert: (steps?: number) => W.world;
 }
 
-function make_snapshot(initialWorld: W.world, count: number): snapshot {
+function make_snapshot(initialWorld: W.world): snapshot {
     const snap: snapshot = {
         worlds: [initialWorld],
-        count: count,
         current: 0,
 
         save: (w: W.world): snapshot => {

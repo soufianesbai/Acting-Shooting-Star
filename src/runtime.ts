@@ -20,7 +20,7 @@ function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
       return actor;
     }),
 
-    score : score,
+    score: score,
 
     // Modified tick function to include collision handling
     tick: (): world => {
@@ -87,7 +87,8 @@ function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
 
       // Create a copy of each actor before adding them to avoid unwanted modifications
       const newActorswithCreate = newActors.map((actor: A.actor) => {
-        const copy = A.make_actor(actor.location, actor.oldVersion, actor.health, actor.speed, actor.type, actor.icon, actor.actions.collide); // Create an exact copy of the actor
+        const copy = A.make_actor(actor.location, actor.oldVersion,
+          actor.health, actor.speed, actor.type, actor.icon, actor.actions.collide); // Create an exact copy of the actor
         copy.create = (b: A.actor) => w.include([b]);  // Ensures the copied actor can create new actors
         return copy;
       });

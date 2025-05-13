@@ -9,16 +9,39 @@ import * as C from '#src/caracters.js';
 import * as W from '#src/runtime.js';
 import * as S from '#src/snapshot.js';
 
-const GRID_WIDTH = 60;
-const GRID_HEIGHT = 34;
+// Dynamically determine terminal size
+let GRID_WIDTH: number = 70;  // Default value
+let GRID_HEIGHT: number = 20; // Default value
+
+function updateTerminalSize() {
+    GRID_HEIGHT = Math.max(20, terminal.height - 10);  // Minimum height of 20, subtract 10 for UI elements
+}
+
+// Initial size calculation
+updateTerminalSize();
 
 terminal.clear();
 terminal.grabInput(true);
 
-const player = C.make_player({ x: Math.floor(GRID_WIDTH / 2), y: GRID_HEIGHT });
+// Attach resize handler
+terminal.on('resize', () => {
+    updateTerminalSize();
+
+    // Make sure the player stays within the visible area
+    if (world.player) {
+        world.player.location.x = Math.min(world.player.location.x, GRID_WIDTH - 2);
+        world.player.location.y = Math.min(world.player.location.y, GRID_HEIGHT);
+    }
+
+    terminal.clear();
+    printBorder(GRID_WIDTH, GRID_HEIGHT);
+    renderWorld(world);
+});
+
+const player = C.make_player({ x: Math.floor(GRID_WIDTH / 2), y: Math.floor(GRID_HEIGHT - 2) });
 let score = C.make_score(0);
 let world = W.make_world(player, [], score);
-let gameHistory = S.make_snapshot(world, 0);
+let gameHistory = S.make_snapshot(world);
 
 let oldHealth = 10;
 let hits = 0;
@@ -50,12 +73,49 @@ const printBorder = (width: number, height: number): void => {
     terminal.moveTo(0, 0).white(generateBorder(width, height));
 };
 
+// Function to render colored health bar
+function renderHealthBar(health: number, maxHealth: number = 10, width: number = 10): string {
+    const filledCells = Math.max(0, Math.ceil((health / maxHealth) * width));
+    const emptyCells = width - filledCells;
+
+    let healthBar = '';
+
+    // Select color based on health percentage
+    // Select color based on health percentage
+    let color;
+    const healthPercent = health / maxHealth;
+
+    if (healthPercent > 0.75) {
+        color = '\x1b[42m'; // Green background
+    } else if (healthPercent > 0.5) {
+        color = '\x1b[43m'; // Yellow background
+    } else if (healthPercent > 0.25) {
+        color = '\x1b[45m'; // Magenta (used as orange substitute)
+    } else {
+        color = '\x1b[41m'; // Red background
+    }
+
+
+    // Create filled cells with the appropriate color
+    if (filledCells > 0) {
+        healthBar += `${color}${'█'.repeat(filledCells)}\x1b[0m`;
+    }
+
+    // Add empty cells
+    if (emptyCells > 0) {
+        healthBar += `\x1b[40m${'▒'.repeat(emptyCells)}\x1b[0m`;
+    }
+
+    // Add numerical value
+    healthBar += ` ${health}/${maxHealth}`;
+
+    return healthBar;
+}
 
 // Function to render world efficiently 
 function renderWorld(world: W.world) {
     terminal.clear();
     printBorder(GRID_WIDTH, GRID_HEIGHT);
-
 
     // Displaying the player
     if (world.player.hasShield) {
@@ -63,25 +123,31 @@ function renderWorld(world: W.world) {
     }
     terminal.moveTo(world.player.location.x, world.player.location.y).green('🚀');
 
-
     // Displaying other actors
     world.actors.forEach(actor => {
-        terminal.moveTo(actor.location.x, actor.location.y).white(actor.icon);
+        // Only render actors that are within the visible area
+        if (actor.location.x >= 1 && actor.location.x <= GRID_WIDTH &&
+            actor.location.y >= 1 && actor.location.y <= GRID_HEIGHT) {
+            terminal.moveTo(actor.location.x, actor.location.y).white(actor.icon);
+        }
     });
 
     if (world.score.score > 1000) stoneSpawnRate = 500;
     if (world.score.score > 500) stoneSpawnRate = 700;
     if (world.score.score > 200) stoneSpawnRate = 1000;
 
-    let healthDisplayer = (world.player.health < 10) ? (`${world.player.health} `) : `${world.player.health}`;
+    // Generate health bar
+    const healthBar = renderHealthBar(world.player.health);
+
+    let statusEffects = '';
     if (world.player.health < oldHealth) {
         hits += oldHealth - world.player.health;
         warningTime = 10;
-        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
+        statusEffects = ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
     }
     else if (warningTime > 0) {
         warningTime--;
-        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
+        statusEffects = ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
     }
     else {
         hits = 0;
@@ -90,11 +156,11 @@ function renderWorld(world: W.world) {
     if (world.player.health > oldHealth) {
         heal += world.player.health - oldHealth;
         healTime = 10;
-        healthDisplayer += ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
+        statusEffects = ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
     }
     else if (healTime > 0) {
         healTime--;
-        healthDisplayer += ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
+        statusEffects = ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
     }
     else {
         heal = 0;
@@ -102,38 +168,46 @@ function renderWorld(world: W.world) {
 
     oldHealth = world.player.health;
 
-    terminal.moveTo(1, GRID_HEIGHT + 2).green('╔══════════════════════════╗');
-    terminal.moveTo(1, GRID_HEIGHT + 3).green('║  Use ← → to move         ║');
-    terminal.moveTo(1, GRID_HEIGHT + 4).green('║  SPACE to shoot          ║');
-    terminal.moveTo(1, GRID_HEIGHT + 5).green('║  Q to quit               ║');
-    terminal.moveTo(1, GRID_HEIGHT + 6).green('╚══════════════════════════╝');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 2).red('╔═════════════════════════════╗');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 3).red(`║  Lives: ${renderLives(lives)}`);
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 3).red('║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 4).red(`║  Health: ${healthDisplayer}`);
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 4).red('║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 5).red(`║  level: ${level}`);
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 5).red('║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║                             ║');
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 7).red(`║  Score: ${Math.floor(world.score.score)}`);
-    terminal.moveTo(GRID_WIDTH + 1, GRID_HEIGHT + 7).red('║');
+    // Dynamic UI positioning based on terminal size
+    const uiStartY = GRID_HEIGHT + 2;
+    const uiLeftColumn = 1;
+    const uiRightColumn = Math.floor(GRID_WIDTH / 2);
 
-    terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 8).red('╚═════════════════════════════╝');
+    // Left column UI
+    terminal.moveTo(uiLeftColumn, uiStartY).green('╔══════════════════════════╗');
+    terminal.moveTo(uiLeftColumn, uiStartY + 1).green('║  Use ← → to move         ║');
+    terminal.moveTo(uiLeftColumn, uiStartY + 2).green('║  SPACE to shoot          ║');
+    terminal.moveTo(uiLeftColumn, uiStartY + 3).green('║  Q to quit               ║');
+    terminal.moveTo(uiLeftColumn, uiStartY + 4).green('╚══════════════════════════╝');
+
+    // Right column UI
+    terminal.moveTo(uiRightColumn, uiStartY).red('╔═════════════════════════════╗');
+    terminal.moveTo(uiRightColumn, uiStartY + 1).red(`║  Lives: ${renderLives(lives)}`);
+    terminal.moveTo(uiRightColumn + 30, uiStartY + 1).red('║');
+    terminal.moveTo(uiRightColumn, uiStartY + 2).red(`║  Health: ${healthBar} ${statusEffects}`);
+    terminal.moveTo(uiRightColumn + 30, uiStartY + 2).red('║');
+    terminal.moveTo(uiRightColumn, uiStartY + 3).red(`║  level: ${level}`);
+    terminal.moveTo(uiRightColumn + 30, uiStartY + 3).red('║');
+    terminal.moveTo(uiRightColumn, uiStartY + 4).red('║                             ║');
+    terminal.moveTo(uiRightColumn, uiStartY + 5).red(`║  Score: ${Math.floor(world.score.score)}`);
+    terminal.moveTo(uiRightColumn + 30, uiStartY + 5).red('║');
+    terminal.moveTo(uiRightColumn, uiStartY + 6).red('╚═════════════════════════════╝');
 
     if (world.player.hasShield) {
-        terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Shield:');
-        terminal.moveTo(GRID_WIDTH - 18, GRID_HEIGHT + 6).green('ACTIVE');
-
+        terminal.moveTo(uiRightColumn, uiStartY + 4).red('║  Shield:');
+        terminal.moveTo(uiRightColumn + 11, uiStartY + 4).green('ACTIVE');
     } else {
-        terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Shield: INACTIVE           ║');
+        terminal.moveTo(uiRightColumn, uiStartY + 4).red('║  Shield: INACTIVE           ║');
     }
+
     if (boss) {
         const Boss = world.actors.find(actor => actor.type === A.actorType.BOSS);
-        if (Boss)
-            terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 10).red(`Boss health: ${Boss.health}`);
+        if (Boss) {
+            const bossHealthBar = renderHealthBar(Boss.health, 100, 15);
+            terminal.moveTo(uiRightColumn, uiStartY + 8).red(`Boss health: ${bossHealthBar}`);
+        }
     }
 }
-
 
 // Handle keyboard input
 terminal.on('key', (name: string) => {
@@ -199,7 +273,6 @@ function generateShooter(world: W.world) {
 }
 
 //generates a ShooterBullet to all all Shooters in the world 
-
 function generate_shooterBullet(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.SHOOTER) {
@@ -237,17 +310,17 @@ function generate_boss(world: W.world) {
     const X = GRID_WIDTH / 2;
     const Y = 2;
     const boss = C.make_boss({ x: X, y: Y });
-    const body1 = C.make_boss_body({ x: X + 1, y: Y });
-    const body2 = C.make_boss_body({ x: X + 2, y: Y });
-    const body3 = C.make_boss_body({ x: X + 3, y: Y });
-    const body4 = C.make_boss_body({ x: X + 4, y: Y });
-    const body5 = C.make_boss_body({ x: X + 5, y: Y });
-    const body6 = C.make_boss_body({ x: X - 1, y: Y });
-    const body7 = C.make_boss_body({ x: X - 2, y: Y });
-    const body8 = C.make_boss_body({ x: X - 3, y: Y });
-    const body9 = C.make_boss_body({ x: X - 4, y: Y });
-    const body10 = C.make_boss_body({ x: X - 5, y: Y });
-    world.include([boss, body1, body2, body3, body4, body5, body6, body7, body8, body9, body10]);
+
+    // Dynamically adjust boss body parts based on terminal width
+    const maxBodyParts = Math.min(10, Math.floor(GRID_WIDTH / 2) - 5); // Limit body parts for smaller screens
+    const bodyParts = [];
+
+    for (let i = 1; i <= maxBodyParts / 2; i++) {
+        bodyParts.push(C.make_boss_body({ x: X + i, y: Y }));
+        bodyParts.push(C.make_boss_body({ x: X - i, y: Y }));
+    }
+
+    world.include([boss, ...bodyParts]);
 }
 
 function generate_boss_bullet(world: W.world) {
@@ -255,11 +328,18 @@ function generate_boss_bullet(world: W.world) {
         if (actor.type === A.actorType.BOSS) {
             const bullet1Pos = { x: actor.location.x, y: actor.location.y + 1 };
             const bullet1 = C.make_bullet(bullet1Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
-            const bullet2Pos = { x: actor.location.x + 3, y: actor.location.y + 1 };
-            const bullet2 = C.make_bullet(bullet2Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
-            const bullet3Pos = { x: actor.location.x - 3, y: actor.location.y + 1 };
-            const bullet3 = C.make_bullet(bullet3Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
-            world.include([bullet1, bullet2, bullet3]);
+
+            // Only add side bullets if there's enough screen width
+            let bullets = [bullet1];
+            if (GRID_WIDTH >= 30) {
+                const bullet2Pos = { x: actor.location.x + 3, y: actor.location.y + 1 };
+                const bullet2 = C.make_bullet(bullet2Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
+                const bullet3Pos = { x: actor.location.x - 3, y: actor.location.y + 1 };
+                const bullet3 = C.make_bullet(bullet3Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
+                bullets.push(bullet2, bullet3);
+            }
+
+            world.include(bullets);
         }
     });
 }
@@ -297,8 +377,13 @@ function moveBoss(world: W.world) {
         return;
     const boss_pos = boss.location;
     const X = boss_pos.x - player_pos.x;
+
+    // Calculate edge limits dynamically
+    const rightEdge = GRID_WIDTH - 6;
+    const leftEdge = 6;
+
     if (X < 0.6) {
-        if (boss_pos.x >= GRID_WIDTH - 6)
+        if (boss_pos.x >= rightEdge)
             return;
         world.actors.forEach(actor => {
             if (actor.type === A.actorType.BOSS || actor.type === A.actorType.BOSSBODY) {
@@ -307,7 +392,7 @@ function moveBoss(world: W.world) {
         });
     }
     else if (X > 0) {
-        if (boss_pos.x <= 6)
+        if (boss_pos.x <= leftEdge)
             return;
         world.actors.forEach(actor => {
             if (actor.type === A.actorType.BOSS || actor.type === A.actorType.BOSSBODY) {
@@ -319,17 +404,20 @@ function moveBoss(world: W.world) {
         return;
 }
 
-
+// Stone spawn rate adjusts based on terminal size
 let stoneSpawnRate = 1500;
 
 function spawnStones() {
     setTimeout(() => {
+        // Adjust max stones based on screen width
+        const maxStones = Math.max(3, Math.floor(GRID_WIDTH / 8));
         const stoneCount = world.actors.filter(actor => actor.type === A.actorType.STONE).length;
 
-        if (!boss && stoneCount < 7) {
+        if (!boss && stoneCount < maxStones) {
             generateStone(world);
         }
 
+        // Adjust spawn rates based on score
         if (world.score.score > 1000) stoneSpawnRate = 500;
         if (world.score.score > 500) stoneSpawnRate = 700;
         if (world.score.score > 200) stoneSpawnRate = 1000;
@@ -343,10 +431,14 @@ let shooterSpawnRate = 1500;
 function spawnShooters() {
     setTimeout(() => {
         if (!boss && world.score.score > 500) {
+            // Adjust max shooters based on screen width
+            const maxShooters = Math.max(1, Math.floor(GRID_WIDTH / 20));
             const shooterCount = world.actors.filter(actor => actor.type === A.actorType.SHOOTER).length;
-            if (shooterCount < 3) {
+
+            if (shooterCount < maxShooters) {
                 generateShooter(world);
             }
+
             if (world.score.score > 1000) shooterSpawnRate = 1000;
         }
 
@@ -395,7 +487,7 @@ function spawnFreezePortions() {
         }
 
         spawnFreezePortions();
-    }, 1500); // Spawn every 15 seconds
+    }, 15000); // Spawn every 15 seconds
 }
 
 function handleFreezeActivation(world: W.world) {
@@ -413,10 +505,42 @@ function handleFreezeActivation(world: W.world) {
     }, freezeDuration);
 }
 
+function showGameOver() {
+    terminal.grabInput(false);
+    terminal.clear();
+    terminal.red.bold('\nGAME OVER !\n');
+    terminal.green.bold(`Your score: ${world.score.score}\n\n`);
+    process.exit();
+}
 
+function showGameWon() {
+    terminal.clear();
+
+    const bigMessage = [
+        ' __     ______  _    _  __              __  ______   __     _',
+        ' \\ \\   / / __ \\| |  | | \\ \\            / / /  __  \\ |  \\   | |',
+        '  \\ \\_/ / |  | | |  | |  \\ \\    __    / /  | |  | | |   \\  | |',
+        '   \\   /| |  | | |  | |   \\ \\  /  \\  / /   | |  | | | |\\ \\ | |',
+        '    | | | |__| | |__| |    \\ \\/ /\\ \\/ /    | |__| | | | \\ \\| |',
+        '    |_|  \\____/ \\____/      \\__/  \\__/     \\______/ |_|  \\___|',
+        '                                           ',
+        '               🎉 YOU WON! 🎉              '
+    ];
+
+    // Center the message if possible
+    const startY = Math.max(1, Math.floor((GRID_HEIGHT - bigMessage.length) / 2));
+
+    bigMessage.forEach((line, index) => {
+        const lineLength = line.length;
+        const startX = Math.max(1, Math.floor((GRID_WIDTH - lineLength) / 2));
+        terminal.moveTo(startX, startY + index).cyan.bold(line);
+    });
+
+    terminal.cyan.bold(`\n`);
+    process.exit();
+}
 
 function gameLoop() {
-
     // Get the shield state before tick
     const hadShield = world.player.hasShield;
 
@@ -427,6 +551,10 @@ function gameLoop() {
         );
         world = W.make_world(world.player, filteredActors, score);
     }
+
+    // Ensure player stays within the visible boundaries of the resized screen
+    world.player.location.x = Math.max(2, Math.min(world.player.location.x, GRID_WIDTH - 1));
+    world.player.location.y = Math.min(world.player.location.y, GRID_HEIGHT - 1);
 
     world = constrainToGrid(world);
 
@@ -447,7 +575,6 @@ function gameLoop() {
             // Deactivate shield directly on the player object
             world.player.hasShield = false;
             shieldActive = false;
-
         }, shieldDuration);
     }
 
@@ -459,36 +586,19 @@ function gameLoop() {
     }
 
     if (world.player.isDead) {
-        terminal.grabInput(false);
-        terminal.clear();
-        terminal.red.bold('\nGAME OVER !\n');
-        terminal.green.bold(`Your score: ${score}\n\n`);
-        process.exit();
+        showGameOver();
+        return;
     }
 
     if (boss) {
         if (gameWon) {
-            terminal.clear();
-
-            const bigMessage = [
-                ' __     ______  _    _  __              __  ______   __     _',
-                ' \\ \\   / / __ \\| |  | | \\ \\            / / /  __  \\ |  \\   | |',
-                '  \\ \\_/ / |  | | |  | |  \\ \\    __    / /  | |  | | |   \\  | |',
-                '   \\   /| |  | | |  | |   \\ \\  /  \\  / /   | |  | | | |\\ \\ | |',
-                '    | | | |__| | |__| |    \\ \\/ /\\ \\/ /    | |__| | | | \\ \\| |',
-                '    |_|  \\____/ \\____/      \\__/  \\__/     \\______/ |_|  \\___|',
-                '                                           ',
-                '               🎉 YOU WON! 🎉              '
-            ];
-
-            bigMessage.forEach((line, index) => {
-                terminal.moveTo(1, index + 5).cyan.bold(line);
-            });
-            terminal.cyan.bold(`\n`);
-            process.exit();
+            showGameWon();
+            return;
         }
+
         const existBoss = count_type(world.actors, A.actorType.BOSS);
         const wait = 20;
+
         if (existBoss === 1) {
             moveBoss(world);
             if (counter <= wait && timer) {
@@ -509,6 +619,7 @@ function gameLoop() {
             if (thereisboss) {
                 gameWon = true;
                 setTimeout(gameLoop, 50);
+                return;
             }
             else {
                 generate_boss(world);
@@ -529,7 +640,6 @@ function gameLoop() {
     }
 }
 
-// Start the game loop
 gameLoop();
 spawnStones();
 spawnShooters();
