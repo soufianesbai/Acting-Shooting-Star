@@ -185,4 +185,4 @@ export {
     make_boss,
     make_boss_body,
     make_score,
-}
+};
