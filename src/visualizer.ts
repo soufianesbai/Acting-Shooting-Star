@@ -10,7 +10,7 @@ import * as W from '#src/runtime.js';
 import * as S from '#src/snapshot.js';
 
 // Dynamically determine terminal size
-let GRID_WIDTH: number = 70;  // Default value
+const GRID_WIDTH: number = 70;  // Default value
 let GRID_HEIGHT: number = 20; // Default value
 
 function updateTerminalSize() {
@@ -325,7 +325,7 @@ function generate_boss_bullet(world: W.world) {
             const bullet1 = C.make_bullet(bullet1Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
 
             // Only add side bullets if there's enough screen width
-            let bullets = [bullet1];
+            const bullets = [bullet1];
             if (GRID_WIDTH >= 30) {
                 const bullet2Pos = { x: actor.location.x + 3, y: actor.location.y + 1 };
                 const bullet2 = C.make_bullet(bullet2Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
