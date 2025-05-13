@@ -1,4 +1,5 @@
 import * as A from '#src/actor.js';
+import * as C from '#src/collisions.js';
 
 type world = {
   player: A.actor;
@@ -8,44 +9,6 @@ type world = {
   transmit: (messages: A.message[]) => void; // Sends a list of messages to all actors
   include: (newActors: A.actor[]) => void; // Adds new actors to the world
   added: A.actor[], // Stores newly added actors before the next tick
-}
-
-type snapshot = {
-  worlds: world[];
-  count: number;
-  current: number;
-
-  save: (w: world) => snapshot;
-  revert: (steps?: number) => world;
-}
-
-function make_snapshot(initialWorld: world, count: number): snapshot {
-  const snap: snapshot = {
-    worlds: [initialWorld],
-    count: count,
-    current: 0,
-
-    save: (w: world): snapshot => {
-      if (snap.current < snap.worlds.length - 1) {
-        snap.worlds = snap.worlds.slice(0, snap.current + 1);
-      }
-
-      snap.worlds.push(w);
-
-      snap.current = snap.worlds.length - 1;
-
-      return snap;
-    },
-
-    revert: (steps: number = 1): world => {
-      const newIndex = Math.max(0, snap.current - steps);
-      snap.current = newIndex;
-
-      return snap.worlds[newIndex];
-    }
-  };
-
-  return snap;
 }
 
 function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
@@ -83,7 +46,7 @@ function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
       livingActors = [...livingActors, ...w.added];
 
       // Handle collisions between actors
-      handleCollisions(updatedPlayer, livingActors);
+      C.handleCollisions(updatedPlayer, livingActors);
 
       livingActors.forEach((a => {
         a.send({ key: "move", params: [a.speed.x, a.speed.y] });
@@ -141,59 +104,7 @@ function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
   return w;
 }
 
-function detectCollisions(actors: A.actor[]): [A.actor, A.actor][] {
-  // Generate all possible pairs of actors
-  const generatePairs = (xs: A.actor[]): [A.actor, A.actor][] =>
-    xs.flatMap((a1, i) =>
-      xs.slice(i + 1).map(a2 => [a1, a2] as [A.actor, A.actor])
-    );
-
-  // Filter pairs where actors are at the same position
-  const areColliding = ([a1, a2]: [A.actor, A.actor]): boolean =>
-    a1.location.x === a2.location.x && a1.location.y === a2.location.y;
-
-  const haveCollided = ([a1, a2]: [A.actor, A.actor]): boolean => {
-    if ((a1.oldVersion === null && a2.oldVersion === null) || a1.type === a2.type) {
-      return false;
-    }
-    const a1Old = a1.oldVersion?.location ?? a1.location;
-    const a2Old = a2.oldVersion?.location ?? a2.location;
-    if ((a1.location.x === a2.location.x) &&
-      ((a1Old.y < a2Old.y && a1.location.y > a2.location.y) ||
-        (a1Old.y > a2Old.y && a1.location.y < a2.location.y))) {
-      return true;
-    }
-    if ((a1.location.y === a2.location.y) &&
-      ((a1Old.x < a2Old.x && a1.location.x > a2.location.x) ||
-        (a1Old.x > a2Old.x && a1.location.x < a2.location.x))) {
-      return true;
-    }
-    return false;
-  };
-
-  const collision = ([a1, a2]: [A.actor, A.actor]): boolean =>
-    haveCollided([a1, a2]) || areColliding([a1, a2]);
-
-  // Return the final collisions
-  return generatePairs(actors).filter(collision);
-}
-
-function handleCollisions(player: A.actor, actors: A.actor[]) {
-  // First, detect collisions between actors
-  const collisions = detectCollisions([...actors, player]);
-
-  // Process all collisions
-  collisions.forEach(([a1, a2]) => {
-    a1.send({ key: "collide", params: [a2.type, actors] });
-    a2.send({ key: "collide", params: [a1.type, actors] });
-  });
-}
-
 export {
   world,
-  snapshot,
-  make_snapshot,
   make_world,
-  detectCollisions,
-  handleCollisions,
 };
