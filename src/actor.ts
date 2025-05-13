@@ -190,6 +190,7 @@ function typeToDamage(t: actorType): number {
             return 1;
     }
 }
+
 function make_player(p: position): actor {
     const playerCollide = (a: actor, t: actorType, currentActors: actor[]): actor => {
         if (t === actorType.POWERUP)
@@ -330,11 +331,6 @@ function make_boss_body(p: position) {
     return body;
 }
 
-function count_type(actors: actor[], type: actorType): number {
-    const newFromType: actor[] = actors.filter((x) => x.type === type);
-    return newFromType.length;
-}
-
 function make_score(initialScore: number = 0): actor {
     const scoreActor = make_actor({ x: 0, y: 0 }, null, 1, { x: 0, y: 0 }, actorType.SCORE, "🎯");
 
@@ -371,5 +367,4 @@ export {
     make_boss,
     make_boss_body,
     make_score,
-    count_type,
 };

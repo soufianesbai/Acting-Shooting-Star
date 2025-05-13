@@ -6,6 +6,7 @@ type Timeout = ReturnType<typeof setTimeout>;
 
 import * as A from '#src/actor.js';
 import * as W from '#src/runtime.js';
+import * as S from '#src/snapshot.js';
 
 const GRID_WIDTH = 60;
 const GRID_HEIGHT = 34;
@@ -16,7 +17,7 @@ terminal.grabInput(true);
 const player = A.make_player({ x: Math.floor(GRID_WIDTH / 2), y: GRID_HEIGHT });
 let score = A.make_score(0);
 let world = W.make_world(player, [], score);
-let gameHistory = W.make_snapshot(world, 0);
+let gameHistory = S.make_snapshot(world, 0);
 
 let oldHealth = 10;
 let hits = 0;
@@ -153,6 +154,11 @@ terminal.on('key', (name: string) => {
     }
 });
 
+function count_type(actors: A.actor[], type: A.actorType): number {
+    const newFromType: A.actor[] = actors.filter((x) => x.type === type);
+    return newFromType.length;
+}
+
 function renderLives(lives: number): string {
     const fullHeart = '❤️';
     const emptyHeart = ' ';
@@ -276,7 +282,7 @@ function spawnBossBullets() {
 
 function spawnBossBomb() {
     setTimeout(() => {
-        const BombCount = A.count_type(world.actors, A.actorType.BOSSBOMB);
+        const BombCount = count_type(world.actors, A.actorType.BOSSBOMB);
         if (BombCount < 1)
             generate_boss_bomb(world);
         spawnBossBomb();
@@ -358,7 +364,7 @@ function spawnShootersBullets() {
 //generate MagicPortions 
 function spawnMagicPortions() {
     setTimeout(() => {
-        const magicPortionCount = A.count_type(world.actors, A.actorType.POWERUP);
+        const magicPortionCount = count_type(world.actors, A.actorType.POWERUP);
 
         if (!boss && magicPortionCount < 1) {
             generate_magicPortion(world);
@@ -370,7 +376,7 @@ function spawnMagicPortions() {
 
 function spawnShieldPortions() {
     setTimeout(() => {
-        const shieldCount = A.count_type(world.actors, A.actorType.SHIELD);
+        const shieldCount = count_type(world.actors, A.actorType.SHIELD);
 
         if (!boss && shieldCount < 1) {
             generate_shieldPortion(world);
@@ -381,7 +387,7 @@ function spawnShieldPortions() {
 
 function spawnFreezePortions() {
     setTimeout(() => {
-        const freezeCount = A.count_type(world.actors, A.actorType.FREEZE);
+        const freezeCount = count_type(world.actors, A.actorType.FREEZE);
 
         if (!boss && freezeCount < 1) {  // Max 1 freeze portion at a time
             generate_freezePortion(world);
@@ -480,7 +486,7 @@ function gameLoop() {
             terminal.cyan.bold(`\n`);
             process.exit();
         }
-        const existBoss = A.count_type(world.actors, A.actorType.BOSS);
+        const existBoss = count_type(world.actors, A.actorType.BOSS);
         const wait = 20;
         if (existBoss === 1) {
             moveBoss(world);
