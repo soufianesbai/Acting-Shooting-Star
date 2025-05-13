@@ -1,6 +1,5 @@
 import * as A from '#src/actor.js';
-import { cp } from 'fs';
-import { queryObjects } from 'v8';
+import * as C from '#src/caracters.js';
 
 describe('Actor Tests', () => {
   let actor: A.actor;
@@ -46,7 +45,7 @@ describe('Actor Tests', () => {
 
   test('Multiple ticks without moves', () => {
     const tickAction: A.message = { key: "tick", params: [] };
-    const p = A.make_player({x:0,y:0});
+    const p = C.make_player({x:0,y:0});
 
     const newActor1 = p.send(tickAction);
     expect(newActor1?.oldVersion?.location).toStrictEqual(p?.location);
@@ -105,7 +104,7 @@ describe('Actor Tests', () => {
   });
 
   test('Collision between two actors', () => {
-    const actor1 = A.make_player({ x: 0, y: 0 });
+    const actor1 = C.make_player({ x: 0, y: 0 });
     
     actor1.send({ key: "collide", params: [A.actorType.STONE] });
     
@@ -130,7 +129,7 @@ describe('Actor Tests', () => {
   });
 
   test('Actor dies when health drops to zero', () => {
-    const actor = A.make_bullet({ x: 0, y: 0 },{x:0,y:0},A.actorType.PLAYERBULLET);
+    const actor = C.make_bullet({ x: 0, y: 0 },{x:0,y:0},A.actorType.PLAYERBULLET);
     
     actor.send({ key: "collide", params: [A.actorType.STONE] });
     const updatedActor = actor.send({ key: "tick", params: [] });
@@ -149,7 +148,7 @@ describe('Actor Tests', () => {
   });
 
   test('Actor preserves health across multiple ticks', () => {
-    const actor = A.make_player({ x: 0, y: 0 });
+    const actor = C.make_player({ x: 0, y: 0 });
     
     // First tick - no changes
     const firstTick = actor.send({ key: "tick", params: [] });
@@ -167,7 +166,7 @@ describe('Actor Tests', () => {
   });
 
   test('Multiple collisions reduce health accordingly', () => {
-    const actor = A.make_player({ x: 0, y: 0 });
+    const actor = C.make_player({ x: 0, y: 0 });
     
     actor.send({ key: "collide", params: [A.actorType.STONE] });
     actor.send({ key: "collide", params: [A.actorType.STONE] });
@@ -179,7 +178,7 @@ describe('Actor Tests', () => {
   });
 
   test('Combined actions: move, collide, and heal in sequence', () => {
-    const actor = A.make_player({ x: 0, y: 0 });
+    const actor = C.make_player({ x: 0, y: 0 });
     
     // Move, then collide, then heal
     actor.send({ key: "move", params: [3, 4] });
@@ -193,7 +192,7 @@ describe('Actor Tests', () => {
   });
 
   test('Time travel: accessing previous actor states', () => {
-    const actor = A.make_player({ x: 0, y: 0 });
+    const actor = C.make_player({ x: 0, y: 0 });
     
     // First move and tick
     actor.send({ key: "move", params: [1, 1] });
@@ -235,10 +234,10 @@ describe('Actor Tests', () => {
 
   test("Correctly counts actors of the given type", () => {
     const actors: A.actor[] = [
-        A.make_player({ x: 0, y: 0 }),
-        A.make_stone({ x: 1, y: 0 }),
-        A.make_stone({ x: 2, y: 0 }),
-        A.make_bullet({ x: 2, y: 0 }, { x: 2, y: 0 }, A.actorType.PLAYERBULLET),
+        C.make_player({ x: 0, y: 0 }),
+        C.make_stone({ x: 1, y: 0 }),
+        C.make_stone({ x: 2, y: 0 }),
+        C.make_bullet({ x: 2, y: 0 }, { x: 2, y: 0 }, A.actorType.PLAYERBULLET),
     ];
 
     expect(A.count_type(actors, A.actorType.STONE)).toBe(2);
@@ -254,7 +253,7 @@ describe('Actor Tests', () => {
   // Tests supplémentaires pour couvrir les fonctionnalités manquantes
   
   test('Player moves only horizontally', () => {
-    const player = A.make_player({ x: 0, y: 0 });
+    const player = C.make_player({ x: 0, y: 0 });
     
     player.send({ key: "move", params: [5, 10] });
     const movedPlayer = player.send({ key: "tick", params: [] });
@@ -263,19 +262,19 @@ describe('Actor Tests', () => {
   });
   
   test('Stone actor moves with default speed', () => {
-    const stone = A.make_stone({ x: 0, y: 0 });
+    const stone = C.make_stone({ x: 0, y: 0 });
     
     expect(stone.speed).toEqual({ x: 0, y: 0.4 });
   });
 
   test('Shooter actor moves with default speed', () => {
-    const shooter = A.make_shooter({ x: 0, y: 0 });
+    const shooter = C.make_shooter({ x: 0, y: 0 });
     
     expect(shooter.speed).toEqual({ x: 0, y: 0.3 });
   });
 
   test('Player can shoot bullets', () => {
-    const player = A.make_player({ x: 5, y: 5 });
+    const player = C.make_player({ x: 5, y: 5 });
     let bulletCreated = false;
     
     // Override the create function to capture bullet creation
@@ -326,7 +325,7 @@ describe('Actor Tests', () => {
   });
 
   test('Powerup actor creation', () => {
-    const powerup = A.make_powerup({ x: 10, y: 20 });
+    const powerup = C.make_powerup({ x: 10, y: 20 });
     
     expect(powerup.type).toBe(A.actorType.POWERUP);
     expect(powerup.location).toEqual({ x: 10, y: 20 });
@@ -335,7 +334,7 @@ describe('Actor Tests', () => {
   });
 
   test('Shield actor creation', () => {
-    const shield = A.make_shield({ x: 15, y: 25 });
+    const shield = C.make_shield({ x: 15, y: 25 });
     
     expect(shield.type).toBe(A.actorType.SHIELD);
     expect(shield.location).toEqual({ x: 15, y: 25 });
@@ -344,7 +343,7 @@ describe('Actor Tests', () => {
   });
 
   test('Freeze actor creation', () => {
-    const freeze = A.make_freeze({ x: 5, y: 15 });
+    const freeze = C.make_freeze({ x: 5, y: 15 });
     
     expect(freeze.type).toBe(A.actorType.FREEZE);
     expect(freeze.location).toEqual({ x: 5, y: 15 });
@@ -353,7 +352,7 @@ describe('Actor Tests', () => {
   });
 
   test('Shield activation for player', () => {
-    const player = A.make_player({ x: 0, y: 0 });
+    const player = C.make_player({ x: 0, y: 0 });
     expect(player.hasShield).toBe(false);
     
     player.send({ key: "setShield", params: [true] });
@@ -365,7 +364,7 @@ describe('Actor Tests', () => {
   });
 
   test('Shield deactivation for player', () => {
-    const  player = A.make_player({ x: 0, y: 0 });
+    const  player = C.make_player({ x: 0, y: 0 });
     player.send({ key: "setShield", params: [true] });
     const player1 = player.send({ key: "tick", params: [] });
     expect(player1?.hasShield).toBe(true);
@@ -379,7 +378,7 @@ describe('Actor Tests', () => {
   });
 
   test('Shield protects player from collisions', () => {
-    const player = A.make_player({ x: 0, y: 0 });
+    const player = C.make_player({ x: 0, y: 0 });
     player.send({ key: "setShield", params: [true] });
     
     // Try to damage the shielded player
@@ -390,7 +389,7 @@ describe('Actor Tests', () => {
   });
 
   test('Freeze immobilizes stone actors', () => {
-    const stone = A.make_stone({ x: 0, y: 0 });
+    const stone = C.make_stone({ x: 0, y: 0 });
     expect(stone.speed).toEqual({ x: 0, y: 0.4 });
     
     stone.send({ key: "freeze", params: [] });
@@ -400,7 +399,7 @@ describe('Actor Tests', () => {
   });
 
   test('Freeze immobilizes shooter actors', () => {
-    const shooter = A.make_shooter({ x: 0, y: 0 });
+    const shooter = C.make_shooter({ x: 0, y: 0 });
     expect(shooter.speed).toEqual({ x: 0, y: 0.3 });
     
     shooter.send({ key: "freeze", params: [] });
@@ -410,7 +409,7 @@ describe('Actor Tests', () => {
   });
 
   test('Unfreeze restores stone speed', () => {
-    const stone = A.make_stone({ x: 0, y: 0 });
+    const stone = C.make_stone({ x: 0, y: 0 });
     stone.send({ key: "freeze", params: [] });
     const frozenStone = stone.send({ key: "tick", params: [] });
     expect(frozenStone?.speed).toEqual({ x: 0, y: 0 });
@@ -422,7 +421,7 @@ describe('Actor Tests', () => {
   });
 
   test('Unfreeze restores shooter speed', () => {
-    const shooter = A.make_shooter({ x: 0, y: 0 });
+    const shooter = C.make_shooter({ x: 0, y: 0 });
     shooter.send({ key: "freeze", params: [] });
     const frozenShooter = shooter.send({ key: "tick", params: [] });
     expect(frozenShooter?.speed).toEqual({ x: 0, y: 0 });
@@ -433,7 +432,7 @@ describe('Actor Tests', () => {
     expect(unfrozenShooter?.speed).toEqual({ x: 0, y: 0.3 });
   });
   test('Boss actor creation', () => {
-    const boss = A.make_boss({ x: 5, y: 10 });
+    const boss = C.make_boss({ x: 5, y: 10 });
     expect(boss.type).toBe(A.actorType.BOSS);
     expect(boss.location).toEqual({ x: 5, y: 10 });
     expect(boss.speed.y).toBe(0);
@@ -442,7 +441,7 @@ describe('Actor Tests', () => {
   });
 
   test('Boss body actor creation', () => {
-    const body = A.make_boss_body({ x: 30, y: 40 });
+    const body = C.make_boss_body({ x: 30, y: 40 });
   
     expect(body.type).toBe(A.actorType.BOSSBODY);
     expect(body.location).toEqual({ x: 30, y: 40 });

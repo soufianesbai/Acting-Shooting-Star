@@ -119,33 +119,29 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10,
     const collide = (customCollide) ?? (oldVersion?.actions.collide) ?? ((a: actor): actor => { return a; });
 
     const shoot = (a: actor): actor => {
-        // Create a bullet in front of the player
         const bulletPos = { x: a.location.x, y: a.location.y - 1 };
         const bullet = make_bullet(bulletPos, { x: 0, y: -1 }, actorType.PLAYERBULLET);
-
-        // Use the create function to add the bullet to the world
         a.create(bullet);
-
         return a;
     };
-
+    
     const heal = (a: actor, heals: number = 1): actor => {
         const newHealth = Math.min(a.health + heals, 10);
         return make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type, a.icon, a.actions.collide);
     };
-
+    
     const hit = (a: actor, damage: number = 1): actor => {
         const newHealth = a.health - damage;
         return make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type, a.icon, a.actions.collide);
     };
-
+    
     const freeze = (a: actor): actor => {
         if (a.type === actorType.STONE || a.type === actorType.SHOOTER) {
             return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0 }, a.type, a.icon, a.actions.collide);
         }
         return a;
     };
-
+    
     const unfreeze = (a: actor): actor => {
         if (a.type === actorType.STONE) {
             return make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0.4 }, a.type, a.icon, a.actions.collide);
@@ -154,13 +150,13 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10,
         }
         return a;
     };
-
+    
     const SetShield = (a: actor, b: boolean): actor => {
         const updatedPlayer = make_actor(a.location, a.oldVersion, a.health, a.speed, a.type, a.icon, a.actions.collide);
         updatedPlayer.hasShield = b;
         return updatedPlayer;
     };
-
+    
     // Assign actions to the actor
     a.actions.move = move;
     a.actions.collide = collide;
@@ -174,6 +170,43 @@ function make_actor(p: position, oldVersion: actor | null, health: number = 10,
     return a;
 }
 
+function make_bullet(p: position, speed: speed, t: actorType): actor {
+    const bulletCollide =
+        (a: actor, ty: actorType): actor => {
+            if (t === actorType.PLAYERBULLET) {
+                if (ty === actorType.STONE || ty === actorType.BOSSBOMB || ty === actorType.BOSSBULLET || ty === actorType.BOSS || ty === actorType.SHOOTERBULLET || ty === actorType.SHOOTER)
+                    return a.actions.hit(a, 1);
+                return a;
+            }
+            else {
+                if (ty === actorType.PLAYERBULLET || ty === actorType.PLAYER)
+                    return a.actions.hit(a, 1);
+                return a;
+            }
+        };
+    let health;
+    switch (t) {
+        case actorType.BOSSBOMB:
+            health = 20;
+            break;
+        case actorType.BOSSBULLET:
+            health = 2;
+            break;
+        default:
+            health = 1;
+            break;
+
+    }
+    const icon = (t === actorType.BOSSBOMB) ? '💣​' : (t === actorType.PLAYERBULLET) ? "-" : "•";
+
+    return make_actor(p, null, health, speed, t, icon, bulletCollide);
+}
+
+function count_type(actors: actor[], type: actorType): number {
+    const newFromType: actor[] = actors.filter((x) => x.type === type);
+    return newFromType.length;
+}
+
 export {
     position,
     speed,
@@ -182,4 +215,5 @@ export {
     actorType,
     position_add,
     make_actor,
+    count_type,
 };

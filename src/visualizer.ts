@@ -5,6 +5,7 @@ const terminal = terminalKit.terminal;
 type Timeout = ReturnType<typeof setTimeout>;
 
 import * as A from '#src/actor.js';
+import * as C from '#src/caracters.js';
 import * as W from '#src/runtime.js';
 import * as S from '#src/snapshot.js';
 
@@ -14,8 +15,8 @@ const GRID_HEIGHT = 34;
 terminal.clear();
 terminal.grabInput(true);
 
-const player = A.make_player({ x: Math.floor(GRID_WIDTH / 2), y: GRID_HEIGHT });
-let score = A.make_score(0);
+const player = C.make_player({ x: Math.floor(GRID_WIDTH / 2), y: GRID_HEIGHT });
+let score = C.make_score(0);
 let world = W.make_world(player, [], score);
 let gameHistory = S.make_snapshot(world, 0);
 
@@ -185,7 +186,7 @@ function constrainToGrid(world: W.world): W.world {
 function generateStone(world: W.world) {
     const X = world.player.location.x + Math.floor(Math.random() * 19) - 9;
     const Y = Math.floor(2);
-    const newSTONE = A.make_stone({ x: X, y: Y });
+    const newSTONE = C.make_stone({ x: X, y: Y });
     world.include([newSTONE]);
 }
 
@@ -193,7 +194,7 @@ function generateStone(world: W.world) {
 function generateShooter(world: W.world) {
     const X = world.player.location.x + Math.floor(Math.random() * 25) - 12;
     const Y = Math.floor(2);
-    const newShooter = A.make_shooter({ x: X, y: Y });
+    const newShooter = C.make_shooter({ x: X, y: Y });
     world.include([newShooter]);
 }
 
@@ -203,7 +204,7 @@ function generate_shooterBullet(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.SHOOTER) {
             const bulletPos = { x: actor.location.x, y: actor.location.y + 1 };
-            const bullet = A.make_bullet(bulletPos, { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
+            const bullet = C.make_bullet(bulletPos, { x: 0, y: 0.8 }, A.actorType.SHOOTERBULLET);
             world.include([bullet]);
         }
     });
@@ -213,7 +214,7 @@ function generate_shooterBullet(world: W.world) {
 function generate_magicPortion(world: W.world) {
     const X = Math.floor(Math.random() * GRID_WIDTH) + 1;
     const Y = Math.floor(2);
-    const newmagicPortion = A.make_powerup({ x: X, y: Y });
+    const newmagicPortion = C.make_powerup({ x: X, y: Y });
     world.include([newmagicPortion]);
 }
 
@@ -221,31 +222,31 @@ function generate_magicPortion(world: W.world) {
 function generate_shieldPortion(world: W.world) {
     const X = Math.floor(Math.random() * GRID_WIDTH) + 1;
     const Y = Math.floor(2);
-    const newshieldPortion = A.make_shield({ x: X, y: Y });
+    const newshieldPortion = C.make_shield({ x: X, y: Y });
     world.include([newshieldPortion]);
 }
 
 function generate_freezePortion(world: W.world) {
     const X = Math.floor(Math.random() * GRID_WIDTH) + 1;
     const Y = Math.floor(2);
-    const newFreezePortion = A.make_freeze({ x: X, y: Y });
+    const newFreezePortion = C.make_freeze({ x: X, y: Y });
     world.include([newFreezePortion]);
 }
 
 function generate_boss(world: W.world) {
     const X = GRID_WIDTH / 2;
     const Y = 2;
-    const boss = A.make_boss({ x: X, y: Y });
-    const body1 = A.make_boss_body({ x: X + 1, y: Y });
-    const body2 = A.make_boss_body({ x: X + 2, y: Y });
-    const body3 = A.make_boss_body({ x: X + 3, y: Y });
-    const body4 = A.make_boss_body({ x: X + 4, y: Y });
-    const body5 = A.make_boss_body({ x: X + 5, y: Y });
-    const body6 = A.make_boss_body({ x: X - 1, y: Y });
-    const body7 = A.make_boss_body({ x: X - 2, y: Y });
-    const body8 = A.make_boss_body({ x: X - 3, y: Y });
-    const body9 = A.make_boss_body({ x: X - 4, y: Y });
-    const body10 = A.make_boss_body({ x: X - 5, y: Y });
+    const boss = C.make_boss({ x: X, y: Y });
+    const body1 = C.make_boss_body({ x: X + 1, y: Y });
+    const body2 = C.make_boss_body({ x: X + 2, y: Y });
+    const body3 = C.make_boss_body({ x: X + 3, y: Y });
+    const body4 = C.make_boss_body({ x: X + 4, y: Y });
+    const body5 = C.make_boss_body({ x: X + 5, y: Y });
+    const body6 = C.make_boss_body({ x: X - 1, y: Y });
+    const body7 = C.make_boss_body({ x: X - 2, y: Y });
+    const body8 = C.make_boss_body({ x: X - 3, y: Y });
+    const body9 = C.make_boss_body({ x: X - 4, y: Y });
+    const body10 = C.make_boss_body({ x: X - 5, y: Y });
     world.include([boss, body1, body2, body3, body4, body5, body6, body7, body8, body9, body10]);
 }
 
@@ -253,11 +254,11 @@ function generate_boss_bullet(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.BOSS) {
             const bullet1Pos = { x: actor.location.x, y: actor.location.y + 1 };
-            const bullet1 = A.make_bullet(bullet1Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
+            const bullet1 = C.make_bullet(bullet1Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
             const bullet2Pos = { x: actor.location.x + 3, y: actor.location.y + 1 };
-            const bullet2 = A.make_bullet(bullet2Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
+            const bullet2 = C.make_bullet(bullet2Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
             const bullet3Pos = { x: actor.location.x - 3, y: actor.location.y + 1 };
-            const bullet3 = A.make_bullet(bullet3Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
+            const bullet3 = C.make_bullet(bullet3Pos, { x: 0, y: 1 }, A.actorType.BOSSBULLET);
             world.include([bullet1, bullet2, bullet3]);
         }
     });
@@ -267,7 +268,7 @@ function generate_boss_bomb(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.type === A.actorType.BOSS) {
             const bombPos = { x: actor.location.x, y: actor.location.y + 1 };
-            const Bomb = A.make_bullet(bombPos, { x: 0, y: 0.3 }, A.actorType.BOSSBOMB);
+            const Bomb = C.make_bullet(bombPos, { x: 0, y: 0.3 }, A.actorType.BOSSBOMB);
             world.include([Bomb]);
         }
     });
