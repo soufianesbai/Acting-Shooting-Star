@@ -534,7 +534,7 @@ function gameLoop() {
         terminal.grabInput(false);
         terminal.clear();
         terminal.red.bold('\nGAME OVER !\n');
-        terminal.green.bold(`Your score: ${score}\n\n`);
+        terminal.green.bold(`Your score: ${world.score.score}\n\n`);
         process.exit();
     }
 
