@@ -6,7 +6,7 @@ type Timeout = ReturnType<typeof setTimeout>;
 
 import * as At from '#src/attributes.js';
 import * as Ac from '#src/actor.js';
-import * as W from '#src/runtime.js'; 
+import * as W from '#src/runtime.js';
 import * as C from '#src/caracters.js';
 import * as S from '#src/snapshot.js';
 
@@ -30,7 +30,7 @@ terminal.on('resize', () => {
 
     // Make sure the player stays within the visible area
     if (world.player) {
-        if (! world.player.attributes.location) throw new Error('player w/ location.');
+        if (!world.player.attributes.location) throw new Error('player w/ location.');
         world.player.attributes.location.x = Math.min(world.player.attributes.location.x, GRID_WIDTH - 2);
         world.player.attributes.location.y = Math.min(world.player.attributes.location.y, GRID_HEIGHT);
     }
@@ -114,7 +114,7 @@ function renderHealthBar(health: number, maxHealth: number = 10, width: number =
 function renderWorld(world: W.world) {
     terminal.clear();
     printBorder(GRID_WIDTH, GRID_HEIGHT);
-    if (! world.player.attributes.location) throw new Error('player w/ location.');
+    if (!world.player.attributes.location) throw new Error('player w/ location.');
     if (world.player.attributes.health === undefined) throw new Error('player w/ health.');
     if (world.score.attributes.score === undefined) throw new Error("actor type 'score' w/ score.");
 
@@ -204,7 +204,7 @@ function renderWorld(world: W.world) {
     if (world.score.attributes.score! > 2000) {
         const Boss = world.actors.find(actor => actor.attributes.type === At.actorType.BOSS);
         if (Boss) {
-            if( ! Boss.attributes.health) throw new Error("Boss w/ health.");
+            if (!Boss.attributes.health) throw new Error("Boss w/ health.");
             const bossHealthBar = renderHealthBar(Boss.attributes.health, 100, 15);
             terminal.moveTo(uiRightColumn, uiStartY + 8).red(`Boss health: ${bossHealthBar}`);
         }
@@ -220,11 +220,11 @@ terminal.on('key', (name: string) => {
         process.exit();
     }
 
-    if (name === 'LEFT') {world.player.send({ key: 'move', params: [-1, 0] });}
-    if (name === 'RIGHT') {world.player.send({ key: 'move', params: [1, 0] });}
+    if (name === 'LEFT') { world.player.send({ key: 'move', params: [-1, 0] }); }
+    if (name === 'RIGHT') { world.player.send({ key: 'move', params: [1, 0] }); }
     if (name === 'SPACE' || name === ' ') {
-        const bullet = C.make_bullet({x:world.player.attributes.location!.x,y:world.player.attributes.location!.y-1},At.actorType.PLAYERBULLET);
-        world.player.send({ key: "shoot", params: [bullet]});
+        const bullet = C.make_bullet({ x: world.player.attributes.location!.x, y: world.player.attributes.location!.y - 1 }, At.actorType.PLAYERBULLET);
+        world.player.send({ key: "shoot", params: [bullet] });
     }
     if (name === 't' || name === 'T') {
         world = gameHistory.revert(5);
@@ -256,13 +256,13 @@ function constrainToGrid(world: W.world): W.world {
             if (
                 (actor.attributes.type === At.actorType.PLAYERBULLET && actor.attributes.location.y <= 2) ||
                 actor.attributes.location.y > GRID_HEIGHT
-            ){
+            ) {
                 return Ac.make_actor(actor.attributes.kill(), actor.oldVersion);
             }
             const x = actor.attributes.location.x;
             const shiftX = (x < 2) ? (2 - x) : (x > GRID_WIDTH - 1) ? (GRID_WIDTH - 1 - x) : 0;
-            const shiftPos = {x:shiftX,y:0};
-            return Ac.make_actor(actor.attributes.changeLocation(shiftPos),actor.oldVersion,actor.update);
+            const shiftPos = { x: shiftX, y: 0 };
+            return Ac.make_actor(actor.attributes.changeLocation(shiftPos), actor.oldVersion, actor.update);
         }
         return actor;
     });
@@ -270,8 +270,8 @@ function constrainToGrid(world: W.world): W.world {
     const x = world.player.attributes.location.x;
     const shiftX = (x < 2) ? (3 - x) : (x > GRID_WIDTH - 1) ? (GRID_WIDTH - 2 - x) : 0;
     const shiftPos = { x: shiftX, y: 0 };
-    const constrainedPlayer = Ac.make_actor(world.player.attributes.changeLocation(shiftPos),world.player.oldVersion,world.player.update);
-    return W.make_world(constrainedPlayer,[...constrained,...world.added],world.score);
+    const constrainedPlayer = Ac.make_actor(world.player.attributes.changeLocation(shiftPos), world.player.oldVersion, world.player.update);
+    return W.make_world(constrainedPlayer, [...constrained, ...world.added], world.score);
 }
 
 //generates a Stone at the top of the grid with an x close to the player 
@@ -285,8 +285,8 @@ function generateStone(world: W.world) {
 //generates a Shooter at the top of the grid with an x close to the player 
 function generateShooter(world: W.world) {
     const X = world.player.attributes.location!.x + Math.floor(Math.random() * 25) - 10;
-    const Y = Math.floor(2)+5;
-    const newShooter = C.make_foe({ x: X, y: Y },At.actorType.SHOOTER);
+    const Y = Math.floor(2) + 5;
+    const newShooter = C.make_foe({ x: X, y: Y }, At.actorType.SHOOTER);
     world.include([newShooter]);
 }
 
@@ -294,34 +294,34 @@ function generateShooter(world: W.world) {
 function generate_shooterBullet(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.attributes.type === At.actorType.SHOOTER) {
-            if(! actor.attributes.location) throw new Error("Shooter w/location.");
+            if (!actor.attributes.location) throw new Error("Shooter w/location.");
             const bulletPos = { x: actor.attributes.location.x, y: actor.attributes.location.y + 1 };
             const bullet = C.make_bullet(bulletPos, At.actorType.SHOOTERBULLET);
-            actor.send({key:"shoot",params:[bullet]});
+            actor.send({ key: "shoot", params: [bullet] });
         }
     });
 }
 
 // generates potion of type 't' in a random valid location in the grid
-function generate_Potion(world: W.world,t:At.actorType) {
+function generate_Potion(world: W.world, t: At.actorType) {
     const X = Math.floor(Math.random() * GRID_WIDTH) + 1;
     const Y = Math.floor(2);
-    const potion = C.make_potion({ x: X, y: Y },t);
+    const potion = C.make_potion({ x: X, y: Y }, t);
     world.include([potion]);
 }
 
 function generate_boss(world: W.world) {
     const X = GRID_WIDTH / 2;
     const Y = 2;
-    const boss = C.make_foe({ x: X, y: Y },At.actorType.BOSS);
+    const boss = C.make_foe({ x: X, y: Y }, At.actorType.BOSS);
 
     // Dynamically adjust boss body parts based on terminal width
     const maxBodyParts = Math.min(10, Math.floor(GRID_WIDTH / 2) - 5); // Limit body parts for smaller screens
     const bodyParts = [];
 
     for (let i = 1; i <= maxBodyParts / 2; i++) {
-        bodyParts.push(C.make_foe({ x: X + i, y: Y },At.actorType.BOSSBODY));
-        bodyParts.push(C.make_foe({ x: X - i, y: Y },At.actorType.BOSSBODY));
+        bodyParts.push(C.make_foe({ x: X + i, y: Y }, At.actorType.BOSSBODY));
+        bodyParts.push(C.make_foe({ x: X - i, y: Y }, At.actorType.BOSSBODY));
     }
 
     world.include([boss, ...bodyParts]);
@@ -331,13 +331,13 @@ function generate_boss_bullet(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.attributes.type === At.actorType.BOSS) {
             const bullet1Pos = { x: actor.attributes.location!.x, y: actor.attributes.location!.y + 1 };
-            const bullet1 = C.make_bullet(bullet1Pos,At.actorType.BOSSBULLET);
+            const bullet1 = C.make_bullet(bullet1Pos, At.actorType.BOSSBULLET);
 
             // Only add side bullets if there's enough screen width
             const bullets = [bullet1];
             if (GRID_WIDTH >= 30) {
                 const bullet2Pos = { x: actor.attributes.location!.x + 3, y: actor.attributes.location!.y + 1 };
-                const bullet2 = C.make_bullet(bullet2Pos,At.actorType.BOSSBULLET);
+                const bullet2 = C.make_bullet(bullet2Pos, At.actorType.BOSSBULLET);
                 const bullet3Pos = { x: actor.attributes.location!.x - 3, y: actor.attributes.location!.y + 1 };
                 const bullet3 = C.make_bullet(bullet3Pos, At.actorType.BOSSBULLET);
                 bullets.push(bullet2, bullet3);
@@ -465,7 +465,7 @@ function spawnMagicPortions() {
         const magicPortionCount = count_type(world.actors, At.actorType.POWERUP);
 
         if (!boss && magicPortionCount < 1) {
-            generate_Potion(world,At.actorType.POWERUP);
+            generate_Potion(world, At.actorType.POWERUP);
         }
 
         spawnMagicPortions();
@@ -477,7 +477,7 @@ function spawnShieldPortions() {
         const shieldCount = count_type(world.actors, At.actorType.SHIELD);
 
         if (!boss && shieldCount < 1) {
-            generate_Potion(world,At.actorType.SHIELD);
+            generate_Potion(world, At.actorType.SHIELD);
         }
         spawnShieldPortions();
     }, 20000);
@@ -488,7 +488,7 @@ function spawnFreezePortions() {
         const freezeCount = count_type(world.actors, At.actorType.FREEZE);
 
         if (!boss && freezeCount < 1) {  // Max 1 freeze portion at a time
-            generate_Potion(world,At.actorType.POWERUP);
+            generate_Potion(world, At.actorType.POWERUP);
         }
 
         spawnFreezePortions();
@@ -635,7 +635,7 @@ function gameLoop() {
         terminal.green.bold(`Your score: ${score.attributes.score}\n\n`);
         process.exit();
     }
-    
+
     const nworld = world.tick();
     world = nworld;
     score = world.score;

@@ -17,10 +17,10 @@ type world = {
 function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
   const w: world = {
     // Initialize actors and assign a `create` function to each one
-    player: A.make_actor(player.attributes,player.oldVersion,player.update,(a:A.Actor)=>{w.include([a]);}),
+    player: A.make_actor(player.attributes, player.oldVersion, player.update, (a: A.Actor) => { w.include([a]); }),
     actors: actors.map((actor: A.Actor) => {
       // Allows the actor to create other actors
-      return A.make_actor(actor.attributes,actor.oldVersion,actor.update,(a:A.Actor)=>{w.include([a]);});
+      return A.make_actor(actor.attributes, actor.oldVersion, actor.update, (a: A.Actor) => { w.include([a]); });
     }),
 
     score: score,
@@ -37,18 +37,18 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
       if (updatedPlayer === undefined)
         throw new Error("Player died");
       let alivePlayer;
-      if (updatedPlayer.attributes.health! < 0){
-        alivePlayer = A.make_actor(updatedPlayer.attributes.kill(),updatedPlayer.oldVersion);
+      if (updatedPlayer.attributes.health! < 0) {
+        alivePlayer = A.make_actor(updatedPlayer.attributes.kill(), updatedPlayer.oldVersion);
       }
-      else{
+      else {
         alivePlayer = updatedPlayer;
       }
       // Update all actors by sending them the "tick" message
       const updatedActors = w.actors.map(actor => {
         const newActor = actor.send({ key: "tick", params: [] });
-        if(newActor === undefined) throw new Error("tick messages returned undefined");
-        if(newActor.attributes.health !== undefined && newActor.attributes.health <= 0){
-          return A.make_actor(newActor.attributes.kill(),newActor.oldVersion,undefined,newActor.create);
+        if (newActor === undefined) throw new Error("tick messages returned undefined");
+        if (newActor.attributes.health !== undefined && newActor.attributes.health <= 0) {
+          return A.make_actor(newActor.attributes.kill(), newActor.oldVersion, undefined, newActor.create);
         }
         return newActor;
       });
@@ -58,17 +58,17 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
       // Handle collisions between actors
       C.handleCollisions([alivePlayer, ...livingActors]);
 
-      const allNewActors = [...livingActors,...w.added];
+      const allNewActors = [...livingActors, ...w.added];
       allNewActors.forEach((a => {
-        if (a.attributes.speed) { 
-          a.send({ key: "move", params: [a.attributes.speed.x, a.attributes.speed.y] }); 
+        if (a.attributes.speed) {
+          a.send({ key: "move", params: [a.attributes.speed.x, a.attributes.speed.y] });
         }
       }));
 
       const shouldHaveShield = hadShield! || updatedPlayer.attributes.hasShield!;
       // Create a new world with the living actors and the new ones
       const worldWithUpdatedActors = make_world(
-        A.make_actor(alivePlayer.attributes.shield(shouldHaveShield),updatedPlayer.oldVersion,updatedPlayer.update,updatedPlayer.create), allNewActors, updatedScore!);
+        A.make_actor(alivePlayer.attributes.shield(shouldHaveShield), updatedPlayer.oldVersion, updatedPlayer.update, updatedPlayer.create), allNewActors, updatedScore!);
 
       return worldWithUpdatedActors;
 
@@ -91,7 +91,7 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
     include: (newActors: A.Actor[]) => {
       // Create a copy of each actor before adding them to avoid unwanted modifications
       const newcopy = newActors.map((actor: A.Actor) => {
-        return A.make_actor(actor.attributes,actor.oldVersion,actor.update); 
+        return A.make_actor(actor.attributes, actor.oldVersion, actor.update);
       });
 
       // Update the list of actors to be added in the next tick
