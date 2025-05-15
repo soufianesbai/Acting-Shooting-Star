@@ -30,7 +30,7 @@ function make_player(p: At.Position): Ac.Actor {
             return a.attributes.actions.hit(a, typeToDamage(t));
         }
         if (t === At.actorType.SHIELD)
-            return Ac.make_actor(a.attributes.shield(true),a.oldVersion,a.update,a.create);
+            return a.attributes.actions.setShield(a,true);
         if (t === At.actorType.FREEZE) {
             const frozen = currentActors.filter(
                 (a: Ac.Actor) => (a.attributes.type === At.actorType.SHOOTER || a.attributes.type === At.actorType.STONE)
@@ -44,7 +44,7 @@ function make_player(p: At.Position): Ac.Actor {
         shoot : B.shoot,
         heal : B.heal,
         hit : B.hit,
-        setshield : B.setShield,
+        setShield : B.setShield,
         collide : playerCollide,
         move : B.move
     };
@@ -54,6 +54,7 @@ function make_player(p: At.Position): Ac.Actor {
         p:p,
         health : At.health(At.actorType.PLAYER),
         hasShield :false,
+        isDead: false,
         a:actions
     });
     const player = Ac.make_actor(att,null);

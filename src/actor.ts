@@ -22,7 +22,6 @@ function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, upd?:(ol
 
         // Function to send a message to the actor
         send: (m: message) => {
-            // console.log(`ACTOR ${att.type} RECEIVED MESSAGE:`, m.key, "PARAMS:", m.params);
             const oldUpdate = a.update;
             const k = m.key;
             const action = att.actions[k];
@@ -37,7 +36,6 @@ function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, upd?:(ol
                 }
                 return updated;
             }
-            
             if (action===undefined) throw new Error(`action : ${m.key} not found in actor  type : ${att.type}.`);
             // Otherwise, modify the update function based on the action received
             else if (action) {
