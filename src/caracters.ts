@@ -1,7 +1,6 @@
 import * as Ac from '#src/actor.js';
 import * as At from '#src/attributes.js';
 import * as B from '#src/actions.js';
-import { Z_BEST_SPEED } from 'zlib';
 
 function typeToDamage(t: At.actorType): number {
     switch (t) {

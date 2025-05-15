@@ -1,4 +1,3 @@
-
 // Enum for actor types
 enum actorType {
     PLAYER = 'Player',
