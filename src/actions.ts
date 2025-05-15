@@ -1,45 +1,52 @@
-import * as A from '#src/actor.js';
-import * as C from '#src/caracters.js';
+import * as Ac from '#src/actor.js';
+import * as At from '#src/attributes.js';
 
-const shoot = (a: A.actor): A.actor => {
+
+const shoot = (a: Ac.Actor, bullet : Ac.Actor): Ac.Actor => {
     // Create a bullet in front of the player
-    const bulletPos = { x: a.location.x, y: a.location.y - 1 };
-    const bullet = C.make_bullet(bulletPos, { x: 0, y: -1 }, A.actorType.PLAYERBULLET);
-
+    if(a.attributes.location === undefined){
+        throw new Error("shoot called on player with undefined location.");
+    }
     // Use the create function to add the bullet to the world
     a.create(bullet);
 
     return a;
 };
 
-const heal = (a: A.actor, heals: number = 1): A.actor => {
-    const newHealth = Math.min(a.health + heals, 10);
-    return A.make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type, a.icon, a.actions.collide);
-};
-
-const hit = (a: A.actor, damage: number = 1): A.actor => {
-    const newHealth = a.health - damage;
-    return A.make_actor(a.location, a.oldVersion, newHealth, a.speed, a.type, a.icon, a.actions.collide);
-};
-
-const freeze = (a: A.actor): A.actor => {
-    if (a.type === A.actorType.STONE || a.type === A.actorType.SHOOTER) {
-        return A.make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0 }, a.type, a.icon, a.actions.collide);
+const heal = (a: Ac.Actor, heals: number = 1): Ac.Actor => {
+    if(a.attributes.health === undefined){
+        throw new Error("heal called on actor w/ health");
     }
-    return a;
+    const newHealth : number = (a.attributes.health < 10) ? 1 : 0;
+    return Ac.make_actor(a.attributes.changeHealth(newHealth), a.oldVersion, a.create);
 };
 
-const unfreeze = (a: A.actor): A.actor => {
-    if (a.type === A.actorType.STONE) {
-        return A.make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0.4 }, a.type, a.icon, a.actions.collide);
-    } else if (a.type === A.actorType.SHOOTER) {
-        return A.make_actor(a.location, a.oldVersion, a.health, { x: 0, y: 0.3 }, a.type, a.icon, a.actions.collide);
+const hit = (a: Ac.Actor, damage: number = 1): Ac.Actor => {
+    if(a.attributes.health === undefined){
+        throw new Error("hit called on actor w/ health");
     }
-    return a;
+    return Ac.make_actor(a.attributes.changeHealth(-damage), a.oldVersion, a.create);
 };
 
-const SetShield = (a: A.actor, b: boolean): A.actor => {
-    const updatedPlayer = A.make_actor(a.location, a.oldVersion, a.health, a.speed, a.type, a.icon, a.actions.collide);
-    updatedPlayer.hasShield = b;
-    return updatedPlayer;
+const freeze = (a: Ac.Actor, b : boolean): Ac.Actor => {
+    if(!(a.attributes.type === At.actorType.STONE || a.attributes.type === At.actorType.SHOOTER)){
+        throw new Error(`freeze called on invalid type : ${a.attributes.type}`);
+    }
+    return Ac.make_actor(a.attributes.freeze(b), a.oldVersion, a.create);
+};
+
+const setShield = (a: Ac.Actor, b: boolean): Ac.Actor => {
+   return Ac.make_actor(a.attributes.shield(b), a.oldVersion, a.create);
+};
+
+const move = (a: Ac.Actor, params:number[]): Ac.Actor => {
+    console.log(`Moving by dx: ${params[0]}, dy: ${params[1]} from ${a.attributes.location}`); // Debug log
+    const pos = {x:params[0], y:params[1]}; 
+    const newAtt = a.attributes.changeLocation(pos);
+    console.log(`Moving by dx: ${params[0]}, dy: ${params[1]} from ${newAtt.location}`); 
+   return Ac.make_actor(newAtt, a.oldVersion, a.create);
+};
+
+export{
+    move,shoot, heal, freeze, setShield, hit
 };

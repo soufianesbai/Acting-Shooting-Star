@@ -1,23 +1,24 @@
 import * as A from '#src/actor.js';
 import * as C from '#src/collisions.js';
+import { isQuestionToken } from 'typescript';
 
 type world = {
-  player: A.actor;
-  actors: A.actor[]; // List of active actors in the world
-  score: A.actor;
+  player: A.Actor;
+  actors: A.Actor[]; // List of active actors in the world
+  score: A.Actor;
   tick: () => world;  // Updates the world and returns a new updated version
   transmit: (messages: A.message[]) => void; // Sends a list of messages to all actors
-  include: (newActors: A.actor[]) => void; // Adds new actors to the world
-  added: A.actor[], // Stores newly added actors before the next tick
+  include: (newActors: A.Actor[]) => void; // Adds new actors to the world
+  added: A.Actor[], // Stores newly added actors before the next tick
 }
 
-function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
+function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
   const w: world = {
-    player: player,
     // Initialize actors and assign a `create` function to each one
-    actors: actors.map((actor: A.actor) => {
-      actor.create = (a: A.actor) => w.include([a]); // Allows the actor to create other actors
-      return actor;
+    player: A.make_actor(player.attributes,player.oldVersion,(a:A.Actor)=>{w.include([a]);}),
+    actors: actors.map((actor: A.Actor) => {
+      // Allows the actor to create other actors
+      return A.make_actor(actor.attributes,actor.oldVersion,(a:A.Actor)=>{w.include([a]);});
     }),
 
     score: score,
@@ -26,9 +27,9 @@ function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
     tick: (): world => {
       w.score.send({ key: "increment", params: [] });
 
-      const updatedScore = w.score.send({ key: "tick", params: [] }) as A.actor;
+      const updatedScore = w.score.send({ key: "tick", params: [] }) as A.Actor;
 
-      const hadShield = w.player.hasShield;
+      const hadShield = w.player.attributes.hasShield;
 
       const updatedPlayer = w.player.send({ key: "tick", params: [] });
       if (updatedPlayer === undefined)
@@ -37,31 +38,28 @@ function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
       // Update all actors by sending them the "tick" message
       const updatedActors = w.actors.map(actor => {
         const newActor = actor.send({ key: "tick", params: [] });
-        return newActor ?? actor;
+        if(newActor === undefined) throw new Error("tick messages returned undefined");
+        if(newActor.attributes.health??1 <= 0){
+          return A.make_actor(newActor.attributes.kill(),newActor.oldVersion,newActor.create);
+        }
+        return newActor;
       });
 
-      let livingActors = updatedActors.filter(actor => !actor.isDead);
-
-      // Filter out dead actors
-      livingActors = [...livingActors, ...w.added];
+      const livingActors = updatedActors.filter(actor => !actor.attributes.isDead);
 
       // Handle collisions between actors
-      C.handleCollisions(updatedPlayer, livingActors);
+      C.handleCollisions([updatedPlayer, ...livingActors]);
 
       livingActors.forEach((a => {
-        a.send({ key: "move", params: [a.speed.x, a.speed.y] });
+        if (a.attributes.speed) { 
+          a.send({ key: "move", params: [a.attributes.speed.x, a.attributes.speed.y] }); 
+        }
       }));
 
-      updatedPlayer.create = (a: A.actor) => w.include([a]);
-      livingActors.forEach((a: A.actor) => {
-        a.create = (b: A.actor) => w.include([b]);
-      });
-
+      const shouldHaveShield = hadShield! || updatedPlayer.attributes.hasShield!;
       // Create a new world with the living actors and the new ones
-      const worldWithUpdatedActors = make_world(updatedPlayer ?? w.player, livingActors, updatedScore);
-
-      const shouldHaveShield = hadShield || updatedPlayer.hasShield;
-      worldWithUpdatedActors.player.hasShield = shouldHaveShield;
+      const worldWithUpdatedActors = make_world(
+        A.make_actor(updatedPlayer.attributes.shield(shouldHaveShield),updatedPlayer.oldVersion,updatedPlayer.create), [...livingActors,...w.added], updatedScore);
 
       return worldWithUpdatedActors;
 
@@ -74,34 +72,26 @@ function make_world(player: A.actor, actors: A.actor[], score: A.actor): world {
         if (m.key === "tick") {
           throw new Error("world.transmit called with a 'tick' in the messages");
         }
-        w.actors.forEach((actor: A.actor) => {
+        w.actors.forEach((actor: A.Actor) => {
           actor.send(m); // Each actor receives the message
         });
       });
     },
 
     // Include function: adds new actors to the `added` list
-    include: (newActors: A.actor[]) => {
-      // Stores the old added actors
-      const oldAdded = w.added;
-
+    include: (newActors: A.Actor[]) => {
       // Create a copy of each actor before adding them to avoid unwanted modifications
-      const newActorswithCreate = newActors.map((actor: A.actor) => {
-        const copy = A.make_actor(actor.location, actor.oldVersion,
-          actor.health, actor.speed, actor.type, actor.icon, actor.actions.collide); // Create an exact copy of the actor
-        copy.create = (b: A.actor) => w.include([b]);  // Ensures the copied actor can create new actors
-        return copy;
+      const newActorswithCreate = newActors.map((actor: A.Actor) => {
+        // Create an exact copy of the actor
+        return A.make_actor(actor.attributes,actor.oldVersion); 
       });
 
       // Update the list of actors to be added in the next tick
-      w.added = [...oldAdded, ...newActorswithCreate];
+      w.added.push(...newActorswithCreate);
     },
 
     added: [], // List of actors waiting to be added in the next tick
   };
-
-  w.player.create = (b: A.actor) => w.include([b]);
-
   return w;
 }
 

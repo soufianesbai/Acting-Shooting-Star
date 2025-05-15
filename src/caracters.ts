@@ -1,188 +1,191 @@
-import * as A from '#src/actor.js';
+import * as Ac from '#src/actor.js';
+import * as At from '#src/attributes.js';
+import * as B from '#src/actions.js';
+import { Z_BEST_SPEED } from 'zlib';
 
-function typeToDamage(t: A.actorType): number {
+function typeToDamage(t: At.actorType): number {
     switch (t) {
-        case A.actorType.STONE:
+        case At.actorType.STONE:
             return 1;
-        case A.actorType.SHOOTER:
+        case At.actorType.SHOOTER:
             return 1;
-        case A.actorType.SHOOTERBULLET:
+        case At.actorType.SHOOTERBULLET:
             return 1;
-        case A.actorType.BOSSBULLET:
+        case At.actorType.BOSSBULLET:
             return 2;
-        case A.actorType.BOSSBOMB:
+        case At.actorType.BOSSBOMB:
             return 3;
         default:
             return 1;
     }
 }
-function make_player(p: A.position): A.actor {
-    const playerCollide = (a: A.actor, t: A.actorType, currentActors: A.actor[]): A.actor => {
-        if (t === A.actorType.POWERUP)
-            return a.actions.heal(a, 1);
-        if (t === A.actorType.STONE || t === A.actorType.SHOOTER
-            || t === A.actorType.SHOOTERBULLET || t === A.actorType.BOSSBULLET
-            || t === A.actorType.BOSSBOMB) {
-            if (a.hasShield === true)
+function make_player(p: At.Position, createFunc? : (actor: Ac.Actor) => void): Ac.Actor {
+    const playerCollide = (a: Ac.Actor, t: At.actorType, currentActors: Ac.Actor[]): Ac.Actor => {
+        if (t === At.actorType.POWERUP)
+            return a.attributes.actions.heal(a, 1);
+        if (t === At.actorType.STONE || t === At.actorType.SHOOTER
+            || t === At.actorType.SHOOTERBULLET || t === At.actorType.BOSSBULLET
+            || t === At.actorType.BOSSBOMB) {
+            if (a.attributes.hasShield === true)
                 return a;
-            return a.actions.hit(a, typeToDamage(t));
+            return a.attributes.actions.hit(a, typeToDamage(t));
         }
-        if (t === A.actorType.SHIELD)
-            return a.actions.setShield(a, true);
-        if (t === A.actorType.FREEZE) {
+        if (t === At.actorType.SHIELD)
+            return a.attributes.actions.setShield(a, true);
+        if (t === At.actorType.FREEZE) {
             const frozen = currentActors.filter(
-                (a: A.actor) => (a.type === A.actorType.SHOOTER || a.type === A.actorType.STONE)
+                (a: Ac.Actor) => (a.attributes.type === At.actorType.SHOOTER || a.attributes.type === At.actorType.STONE)
             );
             a.contact({ key: "freeze", params: [] }, frozen);
             return a;
         }
         return a;
     };
-    const player = A.make_actor(p, null, 10, undefined, A.actorType.PLAYER, '🚀', playerCollide);
+    const actions : At.Actions<Ac.Actor> = {
+        shoot : B.shoot,
+        heal : B.heal,
+        hit : B.hit,
+        setshield : B.setShield,
+        collide : playerCollide,
+        move : B.move
+    };
+
+    const att : At.Attributes<Ac.Actor> = At.make_attribute({
+        t: At.actorType.PLAYER,
+        p:p,
+        health : At.health(At.actorType.PLAYER),
+        hasShield :false,
+        a:actions
+    });
+    const player = Ac.make_actor(att,null,createFunc);
     return player;
 }
 
-function make_stone(p: A.position): A.actor {
-    const stoneCollide = (a: A.actor, t: A.actorType): A.actor => {
-        if (t === A.actorType.PLAYER || t === A.actorType.PLAYERBULLET)
-            return a.actions.hit(a, 1);
+function make_stone(p: At.Position): Ac.Actor {
+    const stoneCollide = (a: Ac.Actor, t: At.actorType): Ac.Actor => {
+        if (t === At.actorType.PLAYER || t === At.actorType.PLAYERBULLET)
+            return a.attributes.actions.hit(a, 1);
         return a;
     };
-    const stone = A.make_actor(p, null, 3, { x: 0, y: 0.4 }, A.actorType.STONE, '🪨', stoneCollide);
+
+    const actions : At.Actions<Ac.Actor> = {
+        hit : B.hit,
+        collide : stoneCollide,
+        move : B.move
+    };
+
+    const att : At.Attributes<Ac.Actor> = At.make_attribute({
+        t: At.actorType.STONE,
+        p:p,
+        health : At.health(At.actorType.STONE),
+        speed : At.speed(At.actorType.STONE),
+        a:actions
+    });
+    const stone = Ac.make_actor(att,null);
     return stone;
 }
 
-function make_shooter(p: A.position): A.actor {
-    const shooterCollide = (a: A.actor, t: A.actorType): A.actor => {
-        if (t === A.actorType.PLAYER || t === A.actorType.PLAYERBULLET)
-            return a.actions.hit(a, 1);
+function make_foe(p: At.Position,t:At.actorType, createFunc? : (actor: Ac.Actor) => void): Ac.Actor {
+    const foeCollide = (a: Ac.Actor, ty: At.actorType): Ac.Actor => {
+        if (ty === At.actorType.PLAYER || ty === At.actorType.PLAYERBULLET)
+            return a.attributes.actions.hit(a, 1);
         return a;
     };
-    const shooter = A.make_actor(p, null, 3, { x: 0, y: 0.3 }, A.actorType.SHOOTER, '👾', shooterCollide);
+    const actions : At.Actions<Ac.Actor> = {
+        hit : B.hit,
+        shoot: B.shoot,
+        collide : foeCollide,
+        move : B.move
+    };
+    const att : At.Attributes<Ac.Actor> = At.make_attribute({
+        t: t,
+        p:p,
+        health : At.health(t),
+        speed : At.speed(t),
+        a:actions
+    });
+    const shooter = Ac.make_actor(att,null,createFunc);
     return shooter;
 }
 
-function make_bullet(p: A.position, speed: A.speed, t: A.actorType): A.actor {
+function make_bullet(p: At.Position, t: At.actorType): Ac.Actor {
     const bulletCollide =
-        (a: A.actor, ty: A.actorType): A.actor => {
-            if (t === A.actorType.PLAYERBULLET) {
-                if (ty === A.actorType.STONE || ty === A.actorType.BOSSBOMB || ty === A.actorType.BOSSBULLET || ty === A.actorType.BOSS || ty === A.actorType.SHOOTERBULLET || ty === A.actorType.SHOOTER)
-                    return a.actions.hit(a, 1);
+        (a: Ac.Actor, ty: At.actorType): Ac.Actor => {
+            if (t === At.actorType.PLAYERBULLET) {
+                if (ty === At.actorType.STONE || ty === At.actorType.BOSSBOMB || ty === At.actorType.BOSSBULLET || ty === At.actorType.BOSS || ty === At.actorType.SHOOTERBULLET || ty === At.actorType.SHOOTER)
+                    return a.attributes.actions.hit(a,1);
                 return a;
             }
             else {
-                if (ty === A.actorType.PLAYERBULLET || ty === A.actorType.PLAYER)
-                    return a.actions.hit(a, 1);
+                if (ty === At.actorType.PLAYERBULLET || ty === At.actorType.PLAYER)
+                    return a.attributes.actions.hit(a,1);
                 return a;
             }
         };
-    let health;
-    switch (t) {
-        case A.actorType.BOSSBOMB:
-            health = 20;
-            break;
-        case A.actorType.BOSSBULLET:
-            health = 2;
-            break;
-        default:
-            health = 1;
-            break;
-
-    }
-    const icon = (t === A.actorType.BOSSBOMB) ? '💣​' : (t === A.actorType.PLAYERBULLET) ? "-" : "•";
-
-    return A.make_actor(p, null, health, speed, t, icon, bulletCollide);
+    const actions : At.Actions<Ac.Actor> = {
+        hit : B.hit,
+        collide : bulletCollide,
+        move : B.move
+    };
+    const att : At.Attributes<Ac.Actor> = At.make_attribute({
+        t: t,
+        p:p,
+        health : At.health(t),
+        speed : At.speed(t),
+        a:actions
+    });
+    return Ac.make_actor(att, null);
 }
 
-function make_powerup(p: A.position): A.actor {
-    const collide = (a: A.actor, ty: A.actorType): A.actor => {
+function make_potion(p: At.Position, t:At.actorType): Ac.Actor {
+    const collide = (a: Ac.Actor, ty: At.actorType): Ac.Actor => {
         switch (ty) {
-            case (A.actorType.PLAYER):
-                return a.actions.hit(a, 1);
+            case (At.actorType.PLAYER):
+                return Ac.make_actor(a.attributes.kill(),a.oldVersion);
             default:
                 return a;
         }
     };
-    const POWERUP = A.make_actor(p, null, 1, { x: 0, y: 0.4 }, A.actorType.POWERUP, '🧪', collide);
-    return POWERUP;
+    const actions : At.Actions<Ac.Actor> = {
+        collide : collide,
+        move : B.move
+    };
+
+    const att : At.Attributes<Ac.Actor> = At.make_attribute({
+        t: t,
+        p:p,
+        speed : At.speed(t),
+        a:actions
+    });
+
+    return Ac.make_actor(att, null);
 }
 
-function make_shield(p: A.position): A.actor {
-    const collide = (a: A.actor, ty: A.actorType): A.actor => {
-        switch (ty) {
-            case (A.actorType.PLAYER):
-                return a.actions.hit(a, 1);
-            default:
-                return a;
-        }
-    };
-    const SHIELD = A.make_actor(p, null, 1, { x: 0, y: 0.4 }, A.actorType.SHIELD, '🛡️', collide);
-    return SHIELD;
-}
 
-function make_freeze(p: A.position): A.actor {
-    const collide = (a: A.actor, ty: A.actorType): A.actor => {
-        switch (ty) {
-            case (A.actorType.PLAYER):
-                return a.actions.hit(a, 1);
-            default:
-                return a;
-        }
-    };
-    const FREEZE = A.make_actor(p, null, 1, { x: 0, y: 0.4 }, A.actorType.FREEZE, '❄️', collide);
-    return FREEZE;
-}
+function make_score(initialScore: number = 0): Ac.Actor {
 
-function make_boss(p: A.position): A.actor {
-    const collide = (a: A.actor, ty: A.actorType): A.actor => {
-        switch (ty) {
-            case (A.actorType.PLAYERBULLET):
-                return a.actions.hit(a, 1);
-            default:
-                return a;
-        }
-    };
-    const boss = A.make_actor(p, null, 20, { x: 0, y: 0 }, A.actorType.BOSS, '🦁', collide);
-    return boss;
-}
-
-function make_boss_body(p: A.position) {
-    const collide = (a: A.actor, ty: A.actorType): A.actor => {
-        if (ty === A.actorType.PLAYERBULLET)
-            return a.actions.hit(a, 1);
-        return a;
-    };
-    const body = A.make_actor(p, null, 100, { x: 0, y: 0 }, A.actorType.BOSSBODY, '=', collide);
-    return body;
-}
-
-function make_score(initialScore: number = 0): A.actor {
-    const scoreActor = A.make_actor({ x: 0, y: 0 }, null, 1, { x: 0, y: 0 }, A.actorType.SCORE, "🎯");
-
-    scoreActor.score = initialScore;
-
-    scoreActor.actions.increment = (a: A.actor): A.actor => {
-        const updatedScore = { ...a };
-        updatedScore.score = (a.score ?? 0) + 1;
-        return updatedScore;
+    const increment = (a: Ac.Actor): Ac.Actor => {
+        return Ac.make_actor(a.attributes.incScore(),a.oldVersion);
     };
 
-    scoreActor.update = (a: A.actor): A.actor => {
-        return a;
+    const actions : At.Actions<Ac.Actor> = {
+        increment : increment,
     };
 
-    return scoreActor;
+    const att : At.Attributes<Ac.Actor> = At.make_attribute({
+        t: At.actorType.SCORE,
+        a:actions,
+        score : initialScore
+    });
+
+    return Ac.make_actor(att,null);
 }
 
 export {
     make_player,
     make_stone,
-    make_shooter,
+    make_foe,
     make_bullet,
-    make_powerup,
-    make_shield,
-    make_freeze,
-    make_boss,
-    make_boss_body,
+    make_potion,
     make_score,
 };
