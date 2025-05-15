@@ -639,9 +639,10 @@ function gameLoop() {
         process.exit();
     }
 
-    world = world.tick();
+    const nworld = world.tick();
+    world = nworld;
     score = world.score;
-    gameHistory = gameHistory.save(world);
+    gameHistory = gameHistory.save(nworld);
 
     setTimeout(gameLoop, 50);
 }

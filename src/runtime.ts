@@ -1,6 +1,7 @@
 import * as A from '#src/actor.js';
 import * as C from '#src/collisions.js';
 import { isQuestionToken } from 'typescript';
+import { actorType } from './attributes.js';
 
 type world = {
   player: A.Actor;
@@ -45,7 +46,7 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
         return newActor;
       });
 
-      const livingActors = updatedActors.filter(actor => actor.attributes.isDead !== false);
+      const livingActors = updatedActors.filter(actor => (actor.attributes.isDead === true || actor.attributes.type === actorType.SCORE));
 
       // Handle collisions between actors
       C.handleCollisions([updatedPlayer, ...livingActors]);
