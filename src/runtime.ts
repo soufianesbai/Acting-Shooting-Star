@@ -46,12 +46,13 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
         return newActor;
       });
 
-      const livingActors = updatedActors.filter(actor => (actor.attributes.isDead === true || actor.attributes.type === actorType.SCORE));
+      const livingActors = updatedActors.filter(actor => (actor.attributes.isDead === false || actor.attributes.type === actorType.SCORE));
 
       // Handle collisions between actors
       C.handleCollisions([updatedPlayer, ...livingActors]);
 
-      livingActors.forEach((a => {
+      const allNewActors = [...livingActors,...w.added];
+      allNewActors.forEach((a => {
         if (a.attributes.speed) { 
           a.send({ key: "move", params: [a.attributes.speed.x, a.attributes.speed.y] }); 
         }
@@ -60,7 +61,7 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
       const shouldHaveShield = hadShield! || updatedPlayer.attributes.hasShield!;
       // Create a new world with the living actors and the new ones
       const worldWithUpdatedActors = make_world(
-        A.make_actor(updatedPlayer.attributes.shield(shouldHaveShield),updatedPlayer.oldVersion,updatedPlayer.update,updatedPlayer.create), [...livingActors,...w.added], updatedScore!);
+        A.make_actor(updatedPlayer.attributes.shield(shouldHaveShield),updatedPlayer.oldVersion,updatedPlayer.update,updatedPlayer.create), allNewActors, updatedScore!);
 
       return worldWithUpdatedActors;
 

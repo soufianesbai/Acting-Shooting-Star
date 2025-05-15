@@ -31,7 +31,7 @@ function make_player(p: At.Position): Ac.Actor {
             return a.attributes.actions.hit(a, typeToDamage(t));
         }
         if (t === At.actorType.SHIELD)
-            return a.attributes.actions.setShield(a, true);
+            return Ac.make_actor(a.attributes.shield(true),a.oldVersion,a.update,a.create);
         if (t === At.actorType.FREEZE) {
             const frozen = currentActors.filter(
                 (a: Ac.Actor) => (a.attributes.type === At.actorType.SHOOTER || a.attributes.type === At.actorType.STONE)
