@@ -10,9 +10,6 @@ import * as W from '#src/runtime.js';
 import * as C from '#src/caracters.js';
 import * as S from '#src/snapshot.js';
 
-// In visualizer.ts, change the import order:
-
-
 // Dynamically determine terminal size
 const GRID_WIDTH: number = 70;  // Default value
 let GRID_HEIGHT: number = 20; // Default value

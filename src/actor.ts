@@ -60,8 +60,6 @@ function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, upd?:(ol
         oldVersion: oldVersion ?? null, // Store the previous version of the actor
     };
 
-   
-
     return a;
 }
 
