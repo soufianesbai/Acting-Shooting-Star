@@ -45,7 +45,7 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
         return newActor;
       });
 
-      const livingActors = updatedActors.filter(actor => !actor.attributes.isDead);
+      const livingActors = updatedActors.filter(actor => actor.attributes.isDead !== false);
 
       // Handle collisions between actors
       C.handleCollisions([updatedPlayer, ...livingActors]);
@@ -81,13 +81,12 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
     // Include function: adds new actors to the `added` list
     include: (newActors: A.Actor[]) => {
       // Create a copy of each actor before adding them to avoid unwanted modifications
-      const newActorswithCreate = newActors.map((actor: A.Actor) => {
-        // Create an exact copy of the actor
+      const newcopy = newActors.map((actor: A.Actor) => {
         return A.make_actor(actor.attributes,actor.oldVersion,actor.update); 
       });
 
       // Update the list of actors to be added in the next tick
-      w.added.push(...newActorswithCreate);
+      w.added.push(...newcopy);
     },
 
     added: [], // List of actors waiting to be added in the next tick

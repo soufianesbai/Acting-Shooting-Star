@@ -182,7 +182,7 @@ function renderWorld(world: W.world) {
     terminal.moveTo(uiLeftColumn, uiStartY).green('╔══════════════════════════╗');
     terminal.moveTo(uiLeftColumn, uiStartY + 1).green('║  Use ← → to move         ║');
     terminal.moveTo(uiLeftColumn, uiStartY + 2).green('║  SPACE to shoot          ║');
-    terminal.moveTo(uiLeftColumn, uiStartY + 3).green('║  Q to quit               ║');
+    terminal.moveTo(uiLeftColumn, uiStartY + 3).green('║  Q to quit               ║',world.actors.length);
     terminal.moveTo(uiLeftColumn, uiStartY + 4).green('╚══════════════════════════╝');
 
     // Right column UI
@@ -255,11 +255,12 @@ function renderLives(lives: number): string {
 function constrainToGrid(world: W.world): W.world {
     const constrained = world.actors.map((actor: Ac.Actor) => {
         if (actor.attributes.type !== At.actorType.SCORE) {
-            if(actor.attributes.location === undefined ) throw new Error("actor ,which isnt of type score, w/location")
-            if ((actor.attributes.location.y <= 2 && actor.attributes.type === At.actorType.PLAYERBULLET) || (actor.attributes.location.y > GRID_HEIGHT))    
-                return Ac.make_actor(actor.attributes.kill(),actor.oldVersion);
+            if (actor.attributes.location === undefined) throw new Error("actor ,which isnt of type score, w/location")
+            if ((actor.attributes.location.y <= 2 && actor.attributes.type === At.actorType.PLAYERBULLET) || (actor.attributes.location.y > GRID_HEIGHT)) {
+                return Ac.make_actor(actor.attributes.kill(), actor.oldVersion);
+            }
             const x = actor.attributes.location.x;
-            const shiftX = (x<2) ? (2-x) : (x>GRID_WIDTH - 1)? (GRID_WIDTH - 1 - x) : 0;
+            const shiftX = (x < 2) ? (2 - x) : (x > GRID_WIDTH - 1) ? (GRID_WIDTH - 1 - x) : 0;
             const shiftPos = {x:shiftX,y:0};
             return Ac.make_actor(actor.attributes.changeLocation(shiftPos),actor.oldVersion,actor.update);
         }
@@ -270,7 +271,7 @@ function constrainToGrid(world: W.world): W.world {
     const shiftX = (x < 2) ? (3 - x) : (x > GRID_WIDTH - 1) ? (GRID_WIDTH - 2 - x) : 0;
     const shiftPos = { x: shiftX, y: 0 };
     const constrainedPlayer = Ac.make_actor(world.player.attributes.changeLocation(shiftPos),world.player.oldVersion,world.player.update);
-    return W.make_world(constrainedPlayer,constrained,world.score);
+    return W.make_world(constrainedPlayer,[...constrained,...world.added],world.score);
 }
 
 //generates a Stone at the top of the grid with an x close to the player 
@@ -283,8 +284,8 @@ function generateStone(world: W.world) {
 
 //generates a Shooter at the top of the grid with an x close to the player 
 function generateShooter(world: W.world) {
-    const X = world.player.attributes.location!.x + Math.floor(Math.random() * 25) - 12;
-    const Y = Math.floor(2);
+    const X = world.player.attributes.location!.x + Math.floor(Math.random() * 25) - 10;
+    const Y = Math.floor(2)+5;
     const newShooter = C.make_foe({ x: X, y: Y },At.actorType.SHOOTER);
     world.include([newShooter]);
 }

@@ -40,10 +40,8 @@ const setShield = (a: Ac.Actor, b: boolean): Ac.Actor => {
 };
 
 const move = (a: Ac.Actor, x:number,y:number): Ac.Actor => {
-    // console.log(`Moving by dx: ${params[0]}, dy: ${params[1]} from ${a.attributes.location}`); // Debug log
     const pos = {x:x, y:y}; 
     const newAtt = a.attributes.changeLocation(pos);
-    // console.log(`Moving by dx: ${params[0]}, dy: ${params[1]} from ${newAtt.location}`); 
    return Ac.make_actor(newAtt, a.oldVersion,undefined, a.create);
 };
 

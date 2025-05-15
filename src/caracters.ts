@@ -71,6 +71,7 @@ function make_stone(p: At.Position): Ac.Actor {
     const actions : At.Actions<Ac.Actor> = {
         hit : B.hit,
         collide : stoneCollide,
+        freeze: B.freeze,
         move : B.move
     };
 
@@ -79,7 +80,8 @@ function make_stone(p: At.Position): Ac.Actor {
         p:p,
         health : At.health(At.actorType.STONE),
         speed : At.speed(At.actorType.STONE),
-        a:actions
+        a:actions,
+        isDead : false
     });
     const stone = Ac.make_actor(att,null);
     return stone;
@@ -94,6 +96,7 @@ function make_foe(p: At.Position,t:At.actorType): Ac.Actor {
     const actions : At.Actions<Ac.Actor> = {
         hit : B.hit,
         shoot: B.shoot,
+        freeze : B.freeze,
         collide : foeCollide,
         move : B.move
     };
@@ -102,7 +105,8 @@ function make_foe(p: At.Position,t:At.actorType): Ac.Actor {
         p:p,
         health : At.health(t),
         speed : At.speed(t),
-        a:actions
+        a:actions,
+        isDead: false,
     });
     const shooter = Ac.make_actor(att,null);
     return shooter;
@@ -132,7 +136,8 @@ function make_bullet(p: At.Position, t: At.actorType): Ac.Actor {
         p:p,
         health : At.health(t),
         speed : At.speed(t),
-        a:actions
+        a:actions,
+        isDead: false
     });
     return Ac.make_actor(att, null);
 }
@@ -148,14 +153,15 @@ function make_potion(p: At.Position, t:At.actorType): Ac.Actor {
     };
     const actions : At.Actions<Ac.Actor> = {
         collide : collide,
-        move : B.move
+        move : B.move,
     };
 
     const att : At.Attributes<Ac.Actor> = At.make_attribute({
         t: t,
         p:p,
         speed : At.speed(t),
-        a:actions
+        a:actions,
+        isDead: false
     });
 
     return Ac.make_actor(att, null);
