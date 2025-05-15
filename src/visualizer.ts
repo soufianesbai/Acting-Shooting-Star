@@ -256,7 +256,7 @@ function constrainToGrid(world: W.world): W.world {
             if (
                 (actor.attributes.type === At.actorType.PLAYERBULLET && actor.attributes.location.y <= 2) ||
                 actor.attributes.location.y > GRID_HEIGHT
-            ) {
+            ){
                 return Ac.make_actor(actor.attributes.kill(), actor.oldVersion);
             }
             const x = actor.attributes.location.x;
@@ -635,7 +635,7 @@ function gameLoop() {
         terminal.green.bold(`Your score: ${score.attributes.score}\n\n`);
         process.exit();
     }
-
+    
     const nworld = world.tick();
     world = nworld;
     score = world.score;

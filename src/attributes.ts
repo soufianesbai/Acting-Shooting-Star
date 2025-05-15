@@ -109,28 +109,28 @@ switch (t) {
 }
 
 function health(t: actorType): number {
-switch (t) {
-  case actorType.PLAYER:
-    return 10;
-  case actorType.STONE:
-    return 3;
-  case actorType.SHOOTER:
-    return 3;
-  case actorType.BOSSBOMB:
-    return 20;
-  case actorType.BOSSBULLET:
-    return 2;
-  case actorType.BOSS:
-    return 20;
-  case actorType.SHOOTERBULLET:
-    return 1;
-  case actorType.PLAYERBULLET:
-    return 1;
-  case actorType.BOSSBODY:
-    return 100;
-  default:
-    return 0;
-}
+  switch (t) {
+    case actorType.PLAYER:
+      return 10;
+    case actorType.STONE:
+      return 3;
+    case actorType.SHOOTER:
+      return 3;
+    case actorType.BOSSBOMB:
+      return 20;
+    case actorType.BOSSBULLET:
+      return 2;
+    case actorType.BOSS:
+      return 20;
+    case actorType.SHOOTERBULLET:
+      return 1;
+    case actorType.PLAYERBULLET:
+      return 1;
+    case actorType.BOSSBODY:
+      return 100;
+    default:
+      return 0;
+  }
 }
 
 function make_attribute<A>(params : {t: actorType,a: Actions<A>,p? : Position, speed? : Speed, health?: number, isDead?: boolean,hasShield?: boolean, score?: number}) : Attributes<A> {

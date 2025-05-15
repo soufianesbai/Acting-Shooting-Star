@@ -37,18 +37,18 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
       if (updatedPlayer === undefined)
         throw new Error("Player died");
       let alivePlayer;
-      if (updatedPlayer.attributes.health! < 0) {
-        alivePlayer = A.make_actor(updatedPlayer.attributes.kill(), updatedPlayer.oldVersion);
+      if (updatedPlayer.attributes.health! < 0){
+        alivePlayer = A.make_actor(updatedPlayer.attributes.kill(),updatedPlayer.oldVersion);
       }
-      else {
+      else{
         alivePlayer = updatedPlayer;
       }
       // Update all actors by sending them the "tick" message
       const updatedActors = w.actors.map(actor => {
         const newActor = actor.send({ key: "tick", params: [] });
-        if (newActor === undefined) throw new Error("tick messages returned undefined");
-        if (newActor.attributes.health !== undefined && newActor.attributes.health <= 0) {
-          return A.make_actor(newActor.attributes.kill(), newActor.oldVersion, undefined, newActor.create);
+        if(newActor === undefined) throw new Error("tick messages returned undefined");
+        if(newActor.attributes.health !== undefined && newActor.attributes.health <= 0){
+          return A.make_actor(newActor.attributes.kill(),newActor.oldVersion,undefined,newActor.create);
         }
         return newActor;
       });
@@ -68,7 +68,7 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
       const shouldHaveShield = hadShield! || updatedPlayer.attributes.hasShield!;
       // Create a new world with the living actors and the new ones
       const worldWithUpdatedActors = make_world(
-        A.make_actor(alivePlayer.attributes.shield(shouldHaveShield), updatedPlayer.oldVersion, updatedPlayer.update, updatedPlayer.create), allNewActors, updatedScore!);
+        A.make_actor(alivePlayer.attributes.shield(shouldHaveShield),updatedPlayer.oldVersion,updatedPlayer.update,updatedPlayer.create), allNewActors, updatedScore!);
 
       return worldWithUpdatedActors;
 
