@@ -74,6 +74,44 @@ const printBorder = (width: number, height: number): void => {
     terminal.moveTo(0, 0).white(generateBorder(width, height));
 };
 
+// Function to render colored health bar
+function renderHealthBar(health: number, maxHealth: number = 10, width: number = 10): string {
+    const filledCells = Math.max(0, Math.ceil((health / maxHealth) * width));
+    const emptyCells = width - filledCells;
+
+    let healthBar = '';
+
+    // Select color based on health percentage
+    // Select color based on health percentage
+    let color;
+    const healthPercent = health / maxHealth;
+
+    if (healthPercent > 0.75) {
+        color = '\x1b[42m'; // Green background
+    } else if (healthPercent > 0.5) {
+        color = '\x1b[43m'; // Yellow background
+    } else if (healthPercent > 0.25) {
+        color = '\x1b[45m'; // Magenta (used as orange substitute)
+    } else {
+        color = '\x1b[41m'; // Red background
+    }
+
+
+    // Create filled cells with the appropriate color
+    if (filledCells > 0) {
+        healthBar += `${color}${'█'.repeat(filledCells)}\x1b[0m`;
+    }
+
+    // Add empty cells
+    if (emptyCells > 0) {
+        healthBar += `\x1b[40m${'▒'.repeat(emptyCells)}\x1b[0m`;
+    }
+
+    // Add numerical value
+    healthBar += ` ${health}/${maxHealth}`;
+
+    return healthBar;
+}
 
 // Function to render world efficiently 
 function renderWorld(world: W.world) {
@@ -110,11 +148,11 @@ function renderWorld(world: W.world) {
     if (world.player.attributes.health < oldHealth) {
         hits += oldHealth - world.player.attributes.health;
         warningTime = 10;
-        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
+        statusEffects = ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
     }
     else if (warningTime > 0) {
         warningTime--;
-        healthDisplayer += ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
+        statusEffects = ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
     }
     else {
         hits = 0;
@@ -123,11 +161,11 @@ function renderWorld(world: W.world) {
     if (world.player.attributes.health > oldHealth) {
         heal += world.player.attributes.health - oldHealth;
         healTime = 10;
-        healthDisplayer += ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
+        statusEffects = ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
     }
     else if (healTime > 0) {
         healTime--;
-        healthDisplayer += ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
+        statusEffects = ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
     }
     else {
         heal = 0;
@@ -164,7 +202,7 @@ function renderWorld(world: W.world) {
         terminal.moveTo(uiRightColumn, uiStartY + 4).red('║  Shield:');
         terminal.moveTo(uiRightColumn + 11, uiStartY + 4).green('ACTIVE');
     } else {
-        terminal.moveTo(GRID_WIDTH - 29, GRID_HEIGHT + 6).red('║  Shield: INACTIVE           ║');
+        terminal.moveTo(uiRightColumn, uiStartY + 4).red('║  Shield: INACTIVE           ║');
     }
     if (world.score.attributes.score! > 2000) {
         const Boss = world.actors.find(actor => actor.attributes.type === At.actorType.BOSS);
@@ -175,7 +213,6 @@ function renderWorld(world: W.world) {
         }
     }
 }
-
 
 // Handle keyboard input
 terminal.on('key', (name: string) => {
@@ -254,7 +291,6 @@ function generateShooter(world: W.world) {
 }
 
 //generates a ShooterBullet to all all Shooters in the world 
-
 function generate_shooterBullet(world: W.world) {
     world.actors.forEach(actor => {
         if (actor.attributes.type === At.actorType.SHOOTER) {
@@ -346,8 +382,13 @@ function moveBoss(world: W.world) {
         return;
     const boss_pos = boss.attributes.location!;
     const X = boss_pos.x - player_pos.x;
+
+    // Calculate edge limits dynamically
+    const rightEdge = GRID_WIDTH - 6;
+    const leftEdge = 6;
+
     if (X < 0.6) {
-        if (boss_pos.x >= GRID_WIDTH - 6)
+        if (boss_pos.x >= rightEdge)
             return;
         world.actors.forEach(actor => {
             if (actor.attributes.type === At.actorType.BOSS || actor.attributes.type === At.actorType.BOSSBODY) {
@@ -356,7 +397,7 @@ function moveBoss(world: W.world) {
         });
     }
     else if (X > 0) {
-        if (boss_pos.x <= 6)
+        if (boss_pos.x <= leftEdge)
             return;
         world.actors.forEach(actor => {
             if (actor.attributes.type === At.actorType.BOSS || actor.attributes.type === At.actorType.BOSSBODY) {
@@ -368,7 +409,7 @@ function moveBoss(world: W.world) {
         return;
 }
 
-
+// Stone spawn rate adjusts based on terminal size
 let stoneSpawnRate = 1500;
 
 function spawnStones() {
@@ -377,7 +418,7 @@ function spawnStones() {
         const maxStones = Math.max(3, Math.floor(GRID_WIDTH / 8));
         const stoneCount = world.actors.filter(actor => actor.attributes.type === At.actorType.STONE).length;
 
-        if (!boss && stoneCount < 7) {
+        if (!boss && stoneCount < maxStones) {
             generateStone(world);
         }
 
@@ -451,7 +492,7 @@ function spawnFreezePortions() {
         }
 
         spawnFreezePortions();
-    }, 1500); // Spawn every 15 seconds
+    }, 15000); // Spawn every 15 seconds
 }
 
 function handleFreezeActivation(world: W.world) {
@@ -594,7 +635,7 @@ function gameLoop() {
         terminal.grabInput(false);
         terminal.clear();
         terminal.red.bold('\nGAME OVER !\n');
-        terminal.green.bold(`Your score: ${world.score.score}\n\n`);
+        terminal.green.bold(`Your score: ${score}\n\n`);
         process.exit();
     }
 
