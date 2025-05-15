@@ -255,7 +255,7 @@ function renderLives(lives: number): string {
 function constrainToGrid(world: W.world): W.world {
     const constrained = world.actors.map((actor: Ac.Actor) => {
         if (actor.attributes.type !== At.actorType.SCORE) {
-            if (actor.attributes.location === undefined) throw new Error("actor ,which isnt of type score, w/location")
+            if (actor.attributes.location === undefined) throw new Error("actor ,which isnt of type score, w/location");
             if ((actor.attributes.location.y <= 2 && actor.attributes.type === At.actorType.PLAYERBULLET) || (actor.attributes.location.y > GRID_HEIGHT)) {
                 return Ac.make_actor(actor.attributes.kill(), actor.oldVersion);
             }
