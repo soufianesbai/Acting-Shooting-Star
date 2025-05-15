@@ -223,10 +223,11 @@ terminal.on('key', (name: string) => {
         process.exit();
     }
 
-    if (name === 'LEFT') world.player.send({ key: 'move', params: [-1, 0] });
-    if (name === 'RIGHT') world.player.send({ key: 'move', params: [1, 0] });
+    if (name === 'LEFT') {world.player.send({ key: 'move', params: [-1, 0] });}
+    if (name === 'RIGHT') {world.player.send({ key: 'move', params: [1, 0] });}
     if (name === 'SPACE' || name === ' ') {
-        world.player.send({ key: "shoot", params: [] });
+        const bullet = C.make_bullet({x:world.player.attributes.location!.x,y:world.player.attributes.location!.y-1},At.actorType.PLAYERBULLET);
+        world.player.send({ key: "shoot", params: [bullet]});
     }
     if (name === 't' || name === 'T') {
         world = gameHistory.revert(5);
@@ -253,13 +254,14 @@ function renderLives(lives: number): string {
 // Constrain player movement inside the grid
 function constrainToGrid(world: W.world): W.world {
     const constrained = world.actors.map((actor: Ac.Actor) => {
-        if (actor.attributes.location) {
+        if (actor.attributes.type !== At.actorType.SCORE) {
+            if(actor.attributes.location === undefined ) throw new Error("actor ,which isnt of type score, w/location")
             if ((actor.attributes.location.y <= 2 && actor.attributes.type === At.actorType.PLAYERBULLET) || (actor.attributes.location.y > GRID_HEIGHT))    
                 return Ac.make_actor(actor.attributes.kill(),actor.oldVersion);
             const x = actor.attributes.location.x;
-            const shiftX = (x<2) ? (2-x + 1) : (x>GRID_WIDTH - 1)? (GRID_WIDTH - 2 - x) : 0;
+            const shiftX = (x<2) ? (2-x) : (x>GRID_WIDTH - 1)? (GRID_WIDTH - 1 - x) : 0;
             const shiftPos = {x:shiftX,y:0};
-            return Ac.make_actor(actor.attributes.changeLocation(shiftPos),actor.oldVersion);
+            return Ac.make_actor(actor.attributes.changeLocation(shiftPos),actor.oldVersion,actor.update);
         }
         return actor;
     });
@@ -267,7 +269,7 @@ function constrainToGrid(world: W.world): W.world {
     const x = world.player.attributes.location.x;
     const shiftX = (x < 2) ? (3 - x) : (x > GRID_WIDTH - 1) ? (GRID_WIDTH - 2 - x) : 0;
     const shiftPos = { x: shiftX, y: 0 };
-    const constrainedPlayer = Ac.make_actor(world.player.attributes.changeLocation(shiftPos),world.player.oldVersion);
+    const constrainedPlayer = Ac.make_actor(world.player.attributes.changeLocation(shiftPos),world.player.oldVersion,world.player.update);
     return W.make_world(constrainedPlayer,constrained,world.score);
 }
 

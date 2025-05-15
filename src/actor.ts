@@ -14,14 +14,15 @@ type Actor = {
 };
 
 // Creates a new actor with the specified position, previous version, and health
-function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, createFunc? : (actor: Actor) => void): Actor {
+function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, upd?:(oldActor: Actor) => Actor,createFunc? : (actor: Actor) => void): Actor {
     const a: Actor = {
         attributes : att,
         // Function to update the actor
-        update: (oldActor: Actor): Actor => oldActor,
+        update: upd ? upd: (oldActor: Actor): Actor => oldActor,
 
         // Function to send a message to the actor
         send: (m: message) => {
+            // console.log(`ACTOR ${att.type} RECEIVED MESSAGE:`, m.key, "PARAMS:", m.params);
             const oldUpdate = a.update;
             const k = m.key;
             const action = att.actions[k];
@@ -30,7 +31,7 @@ function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, createFu
             if (k === "tick") {
                 const updated = oldUpdate(a);
                 if (updated === a) {
-                    return make_actor(a.attributes, a, a.create);
+                    return make_actor(a.attributes, a, undefined,a.create);
                 } else {
                     updated.oldVersion = a;
                 }
@@ -41,7 +42,7 @@ function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, createFu
             // Otherwise, modify the update function based on the action received
             else if (action) {
                 a.update = (oldActor: Actor): Actor => {
-                    return action(oldUpdate(oldActor), m.params);
+                    return action(oldUpdate(oldActor), ...m.params);
                 };
             }
             return undefined;

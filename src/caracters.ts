@@ -19,7 +19,7 @@ function typeToDamage(t: At.actorType): number {
             return 1;
     }
 }
-function make_player(p: At.Position, createFunc? : (actor: Ac.Actor) => void): Ac.Actor {
+function make_player(p: At.Position): Ac.Actor {
     const playerCollide = (a: Ac.Actor, t: At.actorType, currentActors: Ac.Actor[]): Ac.Actor => {
         if (t === At.actorType.POWERUP)
             return a.attributes.actions.heal(a, 1);
@@ -57,7 +57,7 @@ function make_player(p: At.Position, createFunc? : (actor: Ac.Actor) => void): A
         hasShield :false,
         a:actions
     });
-    const player = Ac.make_actor(att,null,createFunc);
+    const player = Ac.make_actor(att,null);
     return player;
 }
 
@@ -85,7 +85,7 @@ function make_stone(p: At.Position): Ac.Actor {
     return stone;
 }
 
-function make_foe(p: At.Position,t:At.actorType, createFunc? : (actor: Ac.Actor) => void): Ac.Actor {
+function make_foe(p: At.Position,t:At.actorType): Ac.Actor {
     const foeCollide = (a: Ac.Actor, ty: At.actorType): Ac.Actor => {
         if (ty === At.actorType.PLAYER || ty === At.actorType.PLAYERBULLET)
             return a.attributes.actions.hit(a, 1);
@@ -104,7 +104,7 @@ function make_foe(p: At.Position,t:At.actorType, createFunc? : (actor: Ac.Actor)
         speed : At.speed(t),
         a:actions
     });
-    const shooter = Ac.make_actor(att,null,createFunc);
+    const shooter = Ac.make_actor(att,null);
     return shooter;
 }
 
