@@ -179,7 +179,7 @@ function renderWorld(world: W.world) {
     terminal.moveTo(uiLeftColumn, uiStartY).green('╔══════════════════════════╗');
     terminal.moveTo(uiLeftColumn, uiStartY + 1).green('║  Use ← → to move         ║');
     terminal.moveTo(uiLeftColumn, uiStartY + 2).green('║  SPACE to shoot          ║');
-    terminal.moveTo(uiLeftColumn, uiStartY + 3).green('║  Q to quit               ║',world.actors.length);
+    terminal.moveTo(uiLeftColumn, uiStartY + 3).green('║  Q to quit               ║');
     terminal.moveTo(uiLeftColumn, uiStartY + 4).green('╚══════════════════════════╝');
 
     // Right column UI
@@ -253,9 +253,10 @@ function constrainToGrid(world: W.world): W.world {
     const constrained = world.actors.map((actor: Ac.Actor) => {
         if (actor.attributes.type !== At.actorType.SCORE) {
             if (actor.attributes.location === undefined) throw new Error("actor ,which isnt of type score, w/location");
-            if ((actor.attributes.location.y <= 2 && actor.attributes.type === At.actorType.PLAYERBULLET) || (actor.attributes.location.y > GRID_HEIGHT)) {
-                console.log(`eliminated : ${actor.attributes.type}`);
-                if (actor.attributes.type === At.actorType.STONE) throw new Error("here");
+            if (
+                (actor.attributes.type === At.actorType.PLAYERBULLET && actor.attributes.location.y <= 2) ||
+                actor.attributes.location.y > GRID_HEIGHT
+            ){
                 return Ac.make_actor(actor.attributes.kill(), actor.oldVersion);
             }
             const x = actor.attributes.location.x;
@@ -597,9 +598,6 @@ function bossLoop(counter: number, shoot: boolean) {
     setTimeout(() => bossLoop(new_counter, shoot), 50);
 }
 
-
-
-
 function gameLoop() {
     const hadShield = world.player.attributes.hasShield!;
 
@@ -630,14 +628,14 @@ function gameLoop() {
         world.player.attributes.hasShield! = true;
     }
 
-    if (world.player.attributes.isDead!) {
+    if (world.player.attributes.isDead === true) {
         terminal.grabInput(false);
         terminal.clear();
         terminal.red.bold('\nGAME OVER !\n');
-        terminal.green.bold(`Your score: ${score}\n\n`);
+        terminal.green.bold(`Your score: ${score.attributes.score}\n\n`);
         process.exit();
     }
-
+    
     const nworld = world.tick();
     world = nworld;
     score = world.score;

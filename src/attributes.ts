@@ -124,6 +124,8 @@ function health(t: actorType): number {
       return 20;
     case actorType.SHOOTERBULLET:
       return 1;
+    case actorType.PLAYERBULLET:
+      return 1;
     case actorType.BOSSBODY:
       return 100;
     default:
