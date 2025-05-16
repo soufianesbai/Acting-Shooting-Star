@@ -410,447 +410,447 @@ const handleKeyInput = (name: string, state: GameState): GameState => {
     };
 };
 
-// Core game loop logic
-const updateGameState = (state: GameState): GameState => {
-    const { world, oldHealth, gridWidth, gridHeight } = state;
-
-    const worldConstrained = constrainToGrid(world, gridWidth, gridHeight);
-
-    const currentHealth = worldConstrained.player.attributes.health!;
-    const healthDiff = currentHealth - oldHealth;
-
-    const newHits = healthDiff < 0 ? state.hits + Math.abs(healthDiff) : state.hits;
-    const newHeal = healthDiff > 0 ? state.heal + healthDiff : state.heal;
-
-    const newWarningTime = healthDiff < 0 ? 10 : state.warningTime > 0 ? state.warningTime - 1 : 0;
-    const newHealTime = healthDiff > 0 ? 10 : state.healTime > 0 ? state.healTime - 1 : 0;
-
-    const score = worldConstrained.score.attributes.score!;
-    const newStoneSpawnRate = calculateStoneSpawnRate(score);
-
-    const worldTicked = worldConstrained.tick();
-    const gameHistory = state.gameHistory.save(worldTicked);
-
-    const isBossMode = score > 2000;
-
-    return {
-        ...state,
-        world: worldTicked,
-        gameHistory,
-        oldHealth: currentHealth,
-        hits: newHits,
-        heal: newHeal,
-        warningTime: newWarningTime,
-        healTime: newHealTime,
-        stoneSpawnRate: newStoneSpawnRate,
-        isBossMode
-    };
-};
-
-// Power-up systems
-const handleShield = (state: GameState): GameState => {
-    const { world, shieldActive, shieldStartTime } = state;
-
-    // Activate shield if picked up
-    if (world.player.attributes.hasShield && !shieldActive) {
-        return {
-            ...state,
-            shieldActive: true,
-            shieldStartTime: Date.now(),
-        };
-    }
-
-    // Deactivate shield after duration
-    if (shieldActive && shieldStartTime !== null) {
-        const currentTime = Date.now();
-        if (currentTime - shieldStartTime >= SHIELD_DURATION) {
-            // Update player attributes to disable shield
-            const updatedAttributes = {
-                ...world.player.attributes,
-                hasShield: false
-            };
-            const updatedPlayer = Ac.make_actor(updatedAttributes, world.player.oldVersion, world.player.update);
-            const updatedWorld = W.make_world(updatedPlayer, world.actors, world.score);
-
-            return {
-                ...state,
-                world: updatedWorld,
-                shieldActive: false,
-                shieldStartTime: null,
-            };
-        }
-    }
-
-    return state;
-};
-
-
-// Spawner systems
-const setupStoneSpawner = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
-    const spawnStones = (state: GameState) => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (currentState.isBossMode) return currentState;
-
-                const maxStones = Math.max(3, Math.floor(currentState.gridWidth / 8));
-                const stoneCount = countType(currentState.world.actors, At.actorType.STONE);
-
-                let newWorld = currentState.world;
-                if (stoneCount < maxStones) {
-                    newWorld = generateStone(newWorld);
-                }
-
-                return { ...currentState, world: newWorld };
-            });
-
-            updateState((currentState) => {
-                spawnStones(currentState);
-                return currentState;
-            });
-
-        }, state.stoneSpawnRate);
-    };
-
-    updateState((state) => {
-        spawnStones(state);
-        return state;
-    });
-};
-
-const setupShooterSpawner = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
-    const spawnShooters = (state: GameState) => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (currentState.isBossMode || currentState.world.score.attributes.score! <= 500) {
-                    return currentState;
-                }
-
-                const maxShooters = Math.max(1, Math.floor(currentState.gridWidth / 20));
-                const shooterCount = countType(currentState.world.actors, At.actorType.SHOOTER);
-
-                let newWorld = currentState.world;
-                if (shooterCount < maxShooters) {
-                    newWorld = generateShooter(newWorld);
-                }
-
-                const newShooterSpawnRate =
-                    currentState.world.score.attributes.score! > 1000 ? 1000 : currentState.shooterSpawnRate;
-
-                return {
-                    ...currentState,
-                    world: newWorld,
-                    shooterSpawnRate: newShooterSpawnRate
-                };
-            });
-
-            updateState((currentState) => {
-                spawnShooters(currentState);
-                return currentState;
-            });
-
-        }, state.shooterSpawnRate);
-    };
-
-    updateState((state) => {
-        spawnShooters(state);
-        return state;
-    });
-};
-
-const setupShooterBulletSpawner = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
-    const spawnShooterBullets = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                const newWorld = generateShooterBullet(currentState.world);
-                return { ...currentState, world: newWorld };
-            });
-
-            spawnShooterBullets();
-        }, 800);
-    };
-
-    spawnShooterBullets();
-};
-
-const setupPotionSpawner = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
-    const spawnMagicPotions = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (currentState.isBossMode) return currentState;
-
-                const magicPotionCount = countType(currentState.world.actors, At.actorType.POWERUP);
-                let newWorld = currentState.world;
-
-                if (magicPotionCount < 1) {
-                    newWorld = generatePotion(newWorld, At.actorType.POWERUP, currentState.gridWidth);
-                }
-
-                return { ...currentState, world: newWorld };
-            });
-
-            spawnMagicPotions();
-        }, 10000);
-    };
-
-    const spawnShieldPotions = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (currentState.isBossMode) return currentState;
-
-                const shieldCount = countType(currentState.world.actors, At.actorType.SHIELD);
-                let newWorld = currentState.world;
-
-                if (shieldCount < 1) {
-                    newWorld = generatePotion(newWorld, At.actorType.SHIELD, currentState.gridWidth);
-                }
-
-                return { ...currentState, world: newWorld };
-            });
-
-            spawnShieldPotions();
-        }, 20000);
-    };
-
-    const spawnFreezePotions = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (currentState.isBossMode) return currentState;
-
-                const freezeCount = countType(currentState.world.actors, At.actorType.FREEZE);
-                let newWorld = currentState.world;
-
-                if (freezeCount < 1) {
-                    newWorld = generatePotion(newWorld, At.actorType.FREEZE, currentState.gridWidth);
-                }
-
-                return { ...currentState, world: newWorld };
-            });
-
-            spawnFreezePotions();
-        }, 15000);
-    };
-
-    spawnMagicPotions();
-    spawnShieldPotions();
-    spawnFreezePotions();
-};
-
-const setupBossMode = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
-    const spawnBossBullets = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (!currentState.isBossMode) return currentState;
-
-                const newWorld = generateBossBullet(currentState.world, currentState.gridWidth);
-                return { ...currentState, world: newWorld };
-            });
-
-            spawnBossBullets();
-        }, 5000);
-    };
-
-    const spawnBossBomb = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (!currentState.isBossMode) return currentState;
-
-                const bombCount = countType(currentState.world.actors, At.actorType.BOSSBOMB);
-                let newWorld = currentState.world;
-
-                if (bombCount < 1) {
-                    newWorld = generateBossBomb(currentState.world);
-                }
-
-                return { ...currentState, world: newWorld };
-            });
-
-            spawnBossBomb();
-        }, 5000);
-    };
-
-    const updateBossPosition = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (!currentState.isBossMode) return currentState;
-
-                const newWorld = moveBoss(currentState.world, currentState.gridWidth);
-                return { ...currentState, world: newWorld };
-            });
-
-            updateBossPosition();
-        }, 50);
-    };
-
-    const checkBossMode = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (currentState.isBossMode) {
-                    const hasBoss = currentState.world.actors.some(actor => actor.attributes.type === At.actorType.BOSS);
-
-                    if (!hasBoss) {
-                        const newWorld = generateBoss(currentState.world, currentState.gridWidth);
-
-                        const cleanedWorld = { ...newWorld };
-                        cleanedWorld.actors = cleanedWorld.actors.filter(actor =>
-                            actor.attributes.type === At.actorType.BOSS ||
-                            actor.attributes.type === At.actorType.BOSSBODY ||
-                            actor.attributes.type === At.actorType.BOSSBOMB
-                        );
-
-                        return { ...currentState, world: cleanedWorld };
-                    }
-                }
-
-                return currentState;
-            });
-
-            checkBossMode();
-        }, 1000);
-    };
-
-    const checkBossDefeat = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (!currentState.isBossMode) return currentState;
-
-                const boss = currentState.world.actors.find(actor => actor.attributes.type === At.actorType.BOSS);
-
-                if (boss && boss.attributes.health === 0) {
-                    terminal.clear();
-                    const bigMessage = [
-                        ' **_**___ * *** **______ __ _',
-                        ' \\ \\ / / ** \\| | | | \\ \\ / / / ** \\ | \\ | |',
-                        ' \\ \\_/ / | | | | | | \\ \\ __ / / | | | | | \\ | |',
-                        ' \\ /| | | | | | | \\ \\ / \\ / / | | | | | | |\\ \\ | |',
-                        ' | | | |__| | |__| | \\ \\/ /\\ \\/ / | |__| | | | \\ \\| |',
-                        ' |_| \\____/ \\____/ \\__/ \\__/ \\______/ |_| \\___|',
-                        ' ',
-                        ' 🎉 YOU WON! 🎉 '
-                    ];
-
-                    bigMessage.forEach((line, index) => {
-                        terminal.moveTo(1, index + 5).cyan.bold(line);
-                    });
-
-                    terminal.cyan.bold('\n');
-                    process.exit();
-                }
-
-                return currentState;
-            });
-
-            checkBossDefeat();
-        }, 500);
-    };
-
-    spawnBossBullets();
-    spawnBossBomb();
-    updateBossPosition();
-    checkBossMode();
-    checkBossDefeat();
-};
-
-const setupFreezeSystem = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
-    const monitorFreezeEffect = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (currentState.freezeActive) {
-                    return currentState;
-                }
-
-                const hasFreezeContact = currentState.world.actors.some(actor =>
-                    actor.attributes.type === At.actorType.FREEZE &&
-                    actor.attributes.location &&
-                    currentState.world.player.attributes.location &&
-                    Math.abs(actor.attributes.location.x - currentState.world.player.attributes.location.x) < 2 &&
-                    Math.abs(actor.attributes.location.y - currentState.world.player.attributes.location.y) < 2
-                );
-
-                if (hasFreezeContact) {
-                    const newWorld = { ...currentState.world };
-
-                    const frozen = newWorld.actors.filter(actor => actor.attributes.type === At.actorType.SHOOTER || actor.attributes.type === At.actorType.STONE );
-                    newWorld.player.contact({ key: "freeze", params: [true] }, frozen);
-
-                    if (currentState.freezeTimeout) {
-                        clearTimeout(currentState.freezeTimeout);
-                    }
-
-                    const newFreezeTimeout = setTimeout(() => {
-                        updateState((freezeState) => {
-                            const frozen = freezeState.world.actors.filter(actor => actor.attributes.type === At.actorType.SHOOTER || actor.attributes.type === At.actorType.STONE );
-                            freezeState.world.player.contact({ key: "freeze", params: [false] }, frozen);
-                            return { ...freezeState, freezeActive: false };
-                        });
-                    }, FREEZE_DURATION);
-
-                    return {
-                        ...currentState,
-                        world: newWorld,
-                        freezeActive: true,
-                        freezeTimeout: newFreezeTimeout
-                    };
-                }
-
-                return currentState;
-            });
-
-            monitorFreezeEffect();
-        }, 100);
-    };
-
-    monitorFreezeEffect();
-};
-
-const startGame = () => {
-    const cleanup = initializeTerminal();
-
-    let gameState = createInitialState();
-
-    const updateState = (stateUpdater: (currentState: GameState) => GameState) => {
-        gameState = stateUpdater(gameState);
-    };
-
-    setupStoneSpawner(updateState);
-    setupShooterSpawner(updateState);
-    setupShooterBulletSpawner(updateState);
-    setupPotionSpawner(updateState);
-    setupBossMode(updateState);
-    setupFreezeSystem(updateState);
-
-    const gameLoop = () => {
-        updateState((currentState) => {
-            if (currentState.world.player.attributes.isDead === true) {
-                cleanup();
-                terminal.red.bold('\nGAME OVER !\n');
-                terminal.green.bold(`Your score: ${currentState.world.score.attributes.score}\n\n`);
-                process.exit();
-                return currentState;
-            }
-
-            const updatedState = updateGameState(currentState);
-
-            const shieldHandledState = handleShield(updatedState);
-
-            renderWorld(shieldHandledState);
-
-            return shieldHandledState;
-        });
-
-        setTimeout(gameLoop, 50);
-    };
-
-    gameLoop();
-
-    terminal.on('key', (name: string) => {
-        updateState((currentState) => handleKeyInput(name, currentState));
-    });
-
-    process.on('exit', cleanup);
-    process.on('SIGINT', () => {
-        cleanup();
-        process.exit();
-    });
-};
-
-startGame();
+// // Core game loop logic
+// const updateGameState = (state: GameState): GameState => {
+//     const { world, oldHealth, gridWidth, gridHeight } = state;
+
+//     const worldConstrained = constrainToGrid(world, gridWidth, gridHeight);
+
+//     const currentHealth = worldConstrained.player.attributes.health!;
+//     const healthDiff = currentHealth - oldHealth;
+
+//     const newHits = healthDiff < 0 ? state.hits + Math.abs(healthDiff) : state.hits;
+//     const newHeal = healthDiff > 0 ? state.heal + healthDiff : state.heal;
+
+//     const newWarningTime = healthDiff < 0 ? 10 : state.warningTime > 0 ? state.warningTime - 1 : 0;
+//     const newHealTime = healthDiff > 0 ? 10 : state.healTime > 0 ? state.healTime - 1 : 0;
+
+//     const score = worldConstrained.score.attributes.score!;
+//     const newStoneSpawnRate = calculateStoneSpawnRate(score);
+
+//     const worldTicked = worldConstrained.tick();
+//     const gameHistory = state.gameHistory.save(worldTicked);
+
+//     const isBossMode = score > 2000;
+
+//     return {
+//         ...state,
+//         world: worldTicked,
+//         gameHistory,
+//         oldHealth: currentHealth,
+//         hits: newHits,
+//         heal: newHeal,
+//         warningTime: newWarningTime,
+//         healTime: newHealTime,
+//         stoneSpawnRate: newStoneSpawnRate,
+//         isBossMode
+//     };
+// };
+
+// // Power-up systems
+// const handleShield = (state: GameState): GameState => {
+//     const { world, shieldActive, shieldStartTime } = state;
+
+//     // Activate shield if picked up
+//     if (world.player.attributes.hasShield && !shieldActive) {
+//         return {
+//             ...state,
+//             shieldActive: true,
+//             shieldStartTime: Date.now(),
+//         };
+//     }
+
+//     // Deactivate shield after duration
+//     if (shieldActive && shieldStartTime !== null) {
+//         const currentTime = Date.now();
+//         if (currentTime - shieldStartTime >= SHIELD_DURATION) {
+//             // Update player attributes to disable shield
+//             const updatedAttributes = {
+//                 ...world.player.attributes,
+//                 hasShield: false
+//             };
+//             const updatedPlayer = Ac.make_actor(updatedAttributes, world.player.oldVersion, world.player.update);
+//             const updatedWorld = W.make_world(updatedPlayer, world.actors, world.score);
+
+//             return {
+//                 ...state,
+//                 world: updatedWorld,
+//                 shieldActive: false,
+//                 shieldStartTime: null,
+//             };
+//         }
+//     }
+
+//     return state;
+// };
+
+
+// // Spawner systems
+// const setupStoneSpawner = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
+//     const spawnStones = (state: GameState) => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (currentState.isBossMode) return currentState;
+
+//                 const maxStones = Math.max(3, Math.floor(currentState.gridWidth / 8));
+//                 const stoneCount = countType(currentState.world.actors, At.actorType.STONE);
+
+//                 let newWorld = currentState.world;
+//                 if (stoneCount < maxStones) {
+//                     newWorld = generateStone(newWorld);
+//                 }
+
+//                 return { ...currentState, world: newWorld };
+//             });
+
+//             updateState((currentState) => {
+//                 spawnStones(currentState);
+//                 return currentState;
+//             });
+
+//         }, state.stoneSpawnRate);
+//     };
+
+//     updateState((state) => {
+//         spawnStones(state);
+//         return state;
+//     });
+// };
+
+// const setupShooterSpawner = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
+//     const spawnShooters = (state: GameState) => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (currentState.isBossMode || currentState.world.score.attributes.score! <= 500) {
+//                     return currentState;
+//                 }
+
+//                 const maxShooters = Math.max(1, Math.floor(currentState.gridWidth / 20));
+//                 const shooterCount = countType(currentState.world.actors, At.actorType.SHOOTER);
+
+//                 let newWorld = currentState.world;
+//                 if (shooterCount < maxShooters) {
+//                     newWorld = generateShooter(newWorld);
+//                 }
+
+//                 const newShooterSpawnRate =
+//                     currentState.world.score.attributes.score! > 1000 ? 1000 : currentState.shooterSpawnRate;
+
+//                 return {
+//                     ...currentState,
+//                     world: newWorld,
+//                     shooterSpawnRate: newShooterSpawnRate
+//                 };
+//             });
+
+//             updateState((currentState) => {
+//                 spawnShooters(currentState);
+//                 return currentState;
+//             });
+
+//         }, state.shooterSpawnRate);
+//     };
+
+//     updateState((state) => {
+//         spawnShooters(state);
+//         return state;
+//     });
+// };
+
+// const setupShooterBulletSpawner = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
+//     const spawnShooterBullets = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 const newWorld = generateShooterBullet(currentState.world);
+//                 return { ...currentState, world: newWorld };
+//             });
+
+//             spawnShooterBullets();
+//         }, 800);
+//     };
+
+//     spawnShooterBullets();
+// };
+
+// const setupPotionSpawner = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
+//     const spawnMagicPotions = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (currentState.isBossMode) return currentState;
+
+//                 const magicPotionCount = countType(currentState.world.actors, At.actorType.POWERUP);
+//                 let newWorld = currentState.world;
+
+//                 if (magicPotionCount < 1) {
+//                     newWorld = generatePotion(newWorld, At.actorType.POWERUP, currentState.gridWidth);
+//                 }
+
+//                 return { ...currentState, world: newWorld };
+//             });
+
+//             spawnMagicPotions();
+//         }, 10000);
+//     };
+
+//     const spawnShieldPotions = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (currentState.isBossMode) return currentState;
+
+//                 const shieldCount = countType(currentState.world.actors, At.actorType.SHIELD);
+//                 let newWorld = currentState.world;
+
+//                 if (shieldCount < 1) {
+//                     newWorld = generatePotion(newWorld, At.actorType.SHIELD, currentState.gridWidth);
+//                 }
+
+//                 return { ...currentState, world: newWorld };
+//             });
+
+//             spawnShieldPotions();
+//         }, 20000);
+//     };
+
+//     const spawnFreezePotions = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (currentState.isBossMode) return currentState;
+
+//                 const freezeCount = countType(currentState.world.actors, At.actorType.FREEZE);
+//                 let newWorld = currentState.world;
+
+//                 if (freezeCount < 1) {
+//                     newWorld = generatePotion(newWorld, At.actorType.FREEZE, currentState.gridWidth);
+//                 }
+
+//                 return { ...currentState, world: newWorld };
+//             });
+
+//             spawnFreezePotions();
+//         }, 15000);
+//     };
+
+//     spawnMagicPotions();
+//     spawnShieldPotions();
+//     spawnFreezePotions();
+// };
+
+// const setupBossMode = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
+//     const spawnBossBullets = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (!currentState.isBossMode) return currentState;
+
+//                 const newWorld = generateBossBullet(currentState.world, currentState.gridWidth);
+//                 return { ...currentState, world: newWorld };
+//             });
+
+//             spawnBossBullets();
+//         }, 5000);
+//     };
+
+//     const spawnBossBomb = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (!currentState.isBossMode) return currentState;
+
+//                 const bombCount = countType(currentState.world.actors, At.actorType.BOSSBOMB);
+//                 let newWorld = currentState.world;
+
+//                 if (bombCount < 1) {
+//                     newWorld = generateBossBomb(currentState.world);
+//                 }
+
+//                 return { ...currentState, world: newWorld };
+//             });
+
+//             spawnBossBomb();
+//         }, 5000);
+//     };
+
+//     const updateBossPosition = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (!currentState.isBossMode) return currentState;
+
+//                 const newWorld = moveBoss(currentState.world, currentState.gridWidth);
+//                 return { ...currentState, world: newWorld };
+//             });
+
+//             updateBossPosition();
+//         }, 50);
+//     };
+
+//     const checkBossMode = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (currentState.isBossMode) {
+//                     const hasBoss = currentState.world.actors.some(actor => actor.attributes.type === At.actorType.BOSS);
+
+//                     if (!hasBoss) {
+//                         const newWorld = generateBoss(currentState.world, currentState.gridWidth);
+
+//                         const cleanedWorld = { ...newWorld };
+//                         cleanedWorld.actors = cleanedWorld.actors.filter(actor =>
+//                             actor.attributes.type === At.actorType.BOSS ||
+//                             actor.attributes.type === At.actorType.BOSSBODY ||
+//                             actor.attributes.type === At.actorType.BOSSBOMB
+//                         );
+
+//                         return { ...currentState, world: cleanedWorld };
+//                     }
+//                 }
+
+//                 return currentState;
+//             });
+
+//             checkBossMode();
+//         }, 1000);
+//     };
+
+//     const checkBossDefeat = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (!currentState.isBossMode) return currentState;
+
+//                 const boss = currentState.world.actors.find(actor => actor.attributes.type === At.actorType.BOSS);
+
+//                 if (boss && boss.attributes.health === 0) {
+//                     terminal.clear();
+//                     const bigMessage = [
+//                         ' **_**___ * *** **______ __ _',
+//                         ' \\ \\ / / ** \\| | | | \\ \\ / / / ** \\ | \\ | |',
+//                         ' \\ \\_/ / | | | | | | \\ \\ __ / / | | | | | \\ | |',
+//                         ' \\ /| | | | | | | \\ \\ / \\ / / | | | | | | |\\ \\ | |',
+//                         ' | | | |__| | |__| | \\ \\/ /\\ \\/ / | |__| | | | \\ \\| |',
+//                         ' |_| \\____/ \\____/ \\__/ \\__/ \\______/ |_| \\___|',
+//                         ' ',
+//                         ' 🎉 YOU WON! 🎉 '
+//                     ];
+
+//                     bigMessage.forEach((line, index) => {
+//                         terminal.moveTo(1, index + 5).cyan.bold(line);
+//                     });
+
+//                     terminal.cyan.bold('\n');
+//                     process.exit();
+//                 }
+
+//                 return currentState;
+//             });
+
+//             checkBossDefeat();
+//         }, 500);
+//     };
+
+//     spawnBossBullets();
+//     spawnBossBomb();
+//     updateBossPosition();
+//     checkBossMode();
+//     checkBossDefeat();
+// };
+
+// const setupFreezeSystem = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
+//     const monitorFreezeEffect = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (currentState.freezeActive) {
+//                     return currentState;
+//                 }
+
+//                 const hasFreezeContact = currentState.world.actors.some(actor =>
+//                     actor.attributes.type === At.actorType.FREEZE &&
+//                     actor.attributes.location &&
+//                     currentState.world.player.attributes.location &&
+//                     Math.abs(actor.attributes.location.x - currentState.world.player.attributes.location.x) < 2 &&
+//                     Math.abs(actor.attributes.location.y - currentState.world.player.attributes.location.y) < 2
+//                 );
+
+//                 if (hasFreezeContact) {
+//                     const newWorld = { ...currentState.world };
+
+//                     const frozen = newWorld.actors.filter(actor => actor.attributes.type === At.actorType.SHOOTER || actor.attributes.type === At.actorType.STONE );
+//                     newWorld.player.contact({ key: "freeze", params: [true] }, frozen);
+
+//                     if (currentState.freezeTimeout) {
+//                         clearTimeout(currentState.freezeTimeout);
+//                     }
+
+//                     const newFreezeTimeout = setTimeout(() => {
+//                         updateState((freezeState) => {
+//                             const frozen = freezeState.world.actors.filter(actor => actor.attributes.type === At.actorType.SHOOTER || actor.attributes.type === At.actorType.STONE );
+//                             freezeState.world.player.contact({ key: "freeze", params: [false] }, frozen);
+//                             return { ...freezeState, freezeActive: false };
+//                         });
+//                     }, FREEZE_DURATION);
+
+//                     return {
+//                         ...currentState,
+//                         world: newWorld,
+//                         freezeActive: true,
+//                         freezeTimeout: newFreezeTimeout
+//                     };
+//                 }
+
+//                 return currentState;
+//             });
+
+//             monitorFreezeEffect();
+//         }, 100);
+//     };
+
+//     monitorFreezeEffect();
+// };
+
+// const startGame = () => {
+//     const cleanup = initializeTerminal();
+
+//     let gameState = createInitialState();
+
+//     const updateState = (stateUpdater: (currentState: GameState) => GameState) => {
+//         gameState = stateUpdater(gameState);
+//     };
+
+//     setupStoneSpawner(updateState);
+//     setupShooterSpawner(updateState);
+//     setupShooterBulletSpawner(updateState);
+//     setupPotionSpawner(updateState);
+//     setupBossMode(updateState);
+//     setupFreezeSystem(updateState);
+
+//     const gameLoop = () => {
+//         updateState((currentState) => {
+//             if (currentState.world.player.attributes.isDead === true) {
+//                 cleanup();
+//                 terminal.red.bold('\nGAME OVER !\n');
+//                 terminal.green.bold(`Your score: ${currentState.world.score.attributes.score}\n\n`);
+//                 process.exit();
+//                 return currentState;
+//             }
+
+//             const updatedState = updateGameState(currentState);
+
+//             const shieldHandledState = handleShield(updatedState);
+
+//             renderWorld(shieldHandledState);
+
+//             return shieldHandledState;
+//         });
+
+//         setTimeout(gameLoop, 50);
+//     };
+
+//     gameLoop();
+
+//     terminal.on('key', (name: string) => {
+//         updateState((currentState) => handleKeyInput(name, currentState));
+//     });
+
+//     process.on('exit', cleanup);
+//     process.on('SIGINT', () => {
+//         cleanup();
+//         process.exit();
+//     });
+// };
+
+// startGame();
