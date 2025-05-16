@@ -146,9 +146,9 @@ const renderWorld = (state: GameState): void => {
 
     let statusEffects = '';
     if (warningTime > 0) {
-        statusEffects = ` \x1b[41m\x1b[37mHIT! x${hits}\x1b[0m`;
+        statusEffects = ` \x1b[41m\x1b[37mHIT!\x1b[0m`;
     } else if (healTime > 0) {
-        statusEffects = ` \x1b[42m\x1b[37mHEAL! x${heal}\x1b[0m`;
+        statusEffects = ` \x1b[42m\x1b[37mHEAL!\x1b[0m`;
     }
 
     const uiStartY = gridHeight + 2;
