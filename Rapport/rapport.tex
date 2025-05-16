@@ -154,3 +154,150 @@ Ce découplage clair entre la réception et le traitement des messages permet de
 
 \subsection{Éléments essentiels}
 
+Nous avons conçu une structure représentant un acteur, élément central de notre modèle d’exécution. Cette structure, nommée \texttt{actor}, regroupe l’ensemble des champs nécessaires à la mise en œuvre des fonctionnalités attendues d’un acteur : réception, stockage et traitement des messages, ainsi que mise à jour de son état au fil du temps.
+
+Le listing~\ref{lst:actor-type} ci-dessous présente la définition du type \texttt{Actor}.
+
+\begin{figure}[H] % Use [H] if using \usepackage{float} to force placement
+\captionsetup{type=listing}
+\begin{lstlisting}[language=TypeScript, caption={Définition du type actor en TypeScript}, label={lst:actor-type}]
+type Actor = {
+    update: (actor: Actor) => Actor; // Function to update the Actor's state
+    send: (message: Message) => Actor | void; // Function to process a message
+    create: (actor: Actor) => void; // Function to create a new Actor
+    contact: (message: Message, Actors: Actor[]) => void; // Send message to Actors 
+    oldVersion: Actor | null; // Keeps track of the previous version of the Actor
+    attributes: A.Attributes<Actor>;
+};
+\end{lstlisting}
+\end{figure}
+
+\noindent Cette structure contient un ensemble de fonctions qui assurent toutes les fonctionnalités des acteurs :
+
+\vspace{1mm}
+\begin{itemize}
+  \item[•] \texttt{send} : permet d'envoyer des messages à l'acteur.
+  \item[•] \texttt{update} : applique tous les actions reçus par message à l'acteur.
+  \item[•] \texttt{contact} : permet l'acteur d'envoyer des messages aux autres acteurs.
+  \item[•] \texttt{create} : permet l'acteur de créer d'autres acteurs.
+\end{itemize}
+\vspace{1mm}
+
+\noindent Chaque acteur possède également un ensemble d’actions définissant sa logique de traitement. Ces actions sont organisées sous la forme d’un dictionnaire : les clés représentent les types de messages reçus (par exemple \textit{move}, \textit{tick}, etc.), et les valeurs sont les fonctions à exécuter en réponse à ces messages.
+
+\noindent Les messages eux-mêmes sont modélisés par une structure contenant deux éléments : le nom du message (identifiant l’action à effectuer) et un tableau de paramètres dont le contenu varie selon le type de message.
+
+\subsection{Réception et traitement de messages}
+
+Au début de chaque \textit{tick}, la fonction \texttt{update} est initialisée à l'identité, représentant ainsi une \textit{boîte de messages} vide. Lorsqu’un message est reçu, la fonction \texttt{send} n’exécute pas immédiatement l’action associée : elle la compose à la fonction \texttt{update}, empilant ainsi l’instruction dans la bonne séquence. Autrement dit, les actions sont accumulées dans une pile de fonctions, dans l’ordre de réception des messages, en vue d’une exécution différée.
+
+\vspace{2mm}
+Une approche plus intuitive pourrait consister à représenter cette boîte de messages comme une simple liste de messages que l’on modifie à chaque réception. Cependant, cette méthode impliquerait une manipulation explicite de l’état, ce qui s’éloigne des principes de la programmation fonctionnelle pure. En effet, elle introduirait des effets de bord non désirés, en contradiction avec notre objectif de maintenir des fonctions pures et sans état mutable.
+
+\vspace{3mm}
+\noindent La figure \ref{fig:pile_illustration} ci-dessous présente une visualisation de la fonction \texttt{update} après réception de deux messages :
+    
+\begin{figure}[H]
+  \centering
+  \begin{tikzpicture}[node distance=5cm] % increased node distance
+      \node (identity) [draw, text centered, minimum height=1cm, minimum width=3cm] {Identité};
+      \node (message1) [right of=identity, draw, text centered, minimum height=1cm, minimum width=3cm] {Action 1};
+      \node (message2) [right of=message1, draw, text centered, minimum height=1cm, minimum width=3cm] {Action 2};
+
+      \draw[->, line width=0.6mm] (identity) -- (message1);
+      \draw[->, line width=0.6mm] (message1) -- (message2);
+  \end{tikzpicture}
+  \caption{Illustration de la fonction \texttt{update}.}
+  \label{fig:pile_illustration}
+
+\end{figure}
+
+Un cas particulier concerne la réception du message \texttt{tick}, qui marque la fin de l’intervalle temporel courant. À ce moment, la fonction \texttt{send} déclenche l’évaluation de \texttt{update}, appliquant successivement toutes les actions empilées et retournant un nouvel acteur avec un état mis à jour. C’est ce comportement spécifique qui justifie le type de retour particulier de la fonction \texttt{send} (voir listing \ref{lst:actor-type}).
+
+\subsection{Envoie de messages et création de nouveaux acteurs}
+
+Nous avons implémenté de manière simple et fonctionnelle les opérations d’envoi de messages et de création d’acteurs.
+D’une part, la fonction \texttt{contact} permet à un acteur d’envoyer un message à une liste d’autres acteurs : elle prend en paramètre cette liste ainsi que le message à transmettre.
+D’autre part, la fonction \texttt{create} permet d’ajouter dynamiquement un nouvel acteur au \textit{monde}. Elle prend en argument l’acteur à ajouter et délègue l’ajout effectif à une fonction définie au sein même du \textit{monde}. Le détail de ce mécanisme sera développé dans la section \ref{sec:runtime}.
+
+\subsection{Gestion de l’historique avec \texttt{oldVersion}}
+Afin de conserver une trace de l’état précédent de chaque acteur, nous avons introduit le champ \texttt{oldVersion} dans la structure \texttt{Actor}. Celui-ci est initialisé à \texttt{null} lors de la création de l’acteur, ce qui reflète qu’il n’existe pas encore de version antérieure à ce moment-là.
+
+\vspace{2mm}
+\noindent À chaque tick, lorsqu’un acteur est mis à jour via sa fonction \texttt{update}, une nouvelle version de cet acteur est produite. Le champ \texttt{oldVersion} de cette nouvelle version est alors défini comme étant une référence à l’ancienne version. Ce mécanisme permet de conserver une chaîne d’historique localisée au niveau de chaque acteur, sans avoir à stocker l’ensemble des états globalement.
+
+\vspace{2mm}
+\noindent Cette traçabilité joue un rôle essentiel dans certaines logiques de détection des collisions. Ainsi, \texttt{oldVersion} sert de point de référence pour analyser les transitions d’état d’un acteur d’un tick à l’autre. Cette utilitée sera abordée en détails dans la section \ref{sec:gestion-collisions}.
+
+\subsection{Attribus et types d'acteurs}
+
+Dans le but de rendre le jeu plus riche et interactif, nous avons introduit plusieurs types d’acteurs. Chaque type possède naturellement ses propres attributs et comportements. Par exemple, un \textit{player} et un \textit{bullet} ont des ensembles d’actions distincts.
+Pour modéliser cette diversité, nous avons ajouté un champ \texttt{attributes} à la structure \texttt{actor}, qui regroupe l’ensemble des caractéristiques propres au type de l’acteur concerné. La définition précise de ces types et de leurs attributs sera présentée dans la section \ref{sec:gestion-types}.
+
+
+\section{Gestion des types des acteurs}
+\label{sec:gestion-types}
+
+Tous les acteurs du jeu sont représentés par le type \verb|Actor|. Bien qu’ils partagent une structure de données commune, ils se distinguent principalement par le champs \texttt{Attributes} qui contient différent attribus et actions dépendant sur le type \texttt{actorType}.
+
+Afin de gérer cette diversité, nous avons utilisé la fonction générique \verb|make_actor| qui prend parmis ses paramètres le type \texttt{Attributes}. Pour chaque catégorie \verb|X|, nous avons défini une fonction \verb|make_X| (par exemple \verb|make_player|, \verb|make_bullet|, etc.) qui simplifie la création d’un acteur de cette catégorie. Ces fonctions encapsulent la logique propre à chaque catégorie d’acteur et facilitent l’instanciation de manière modulaire.
+
+\subsection{Conception modulaire: \texttt{Attributes}}
+
+Au départ, nous avons mis l’ensemble des caractéristiques spécifiques à tous les acteurs dans la structure \texttt{Actor}. Cette approche rendait le code lourd, difficile à maintenir, et peu évolutif : la moindre nouvelle fonctionnalité nécessitait de modifier la définition globale de \texttt{Actor}, même si elle ne concernait qu’un type d’acteur particulier.
+
+Pour pallier ces limites, nous avons repensé la conception en introduisant un champ \texttt{attributes}, qui centralise les données propres à chaque type d’acteur. Ce champ repose sur un type générique \texttt{Attributes<A>}. Ainsi, chaque acteur dispose uniquement des propriétés qui lui sont réellement utiles, sans alourdir la structure commune.
+
+Cette séparation des responsabilités permet à la structure \texttt{Actor} de se concentrer sur la gestion des mécanismes transversaux – tels que la création d'acteurs, l’envoi et la réception de messages – tandis que le type \texttt{Attributes} encapsule les caractéristiques et comportements spécifiques à chaque type d’entité du jeu.
+
+\vspace{3mm}
+\noindent
+Le listing \ref{lst:attributes} ci-dessous présente la définition du type \texttt{Attributes}.
+
+\begin{lstlisting}[language=TypeScript, caption={Définition du type \texttt{Attributes}}, label={lst:attributes}]
+type Attributes<X> = {
+  location?: Position,
+  type: actorType,
+  speed?: Speed,
+  actions: Actions<X>,
+  health?: number,
+  hasShield?: boolean,
+  isDead?: boolean,
+  score?: number,
+  icon: string,
+  kill: () => Attributes<X>,
+  shield: (v: boolean) => Attributes<X>,
+  incScore: () => Attributes<X>,
+  changeHealth: (n: number) => Attributes<X>,
+  changeLocation: (pos: Position) => Attributes<X>,
+  freeze: (b: boolean) => Attributes<X>
+};
+\end{lstlisting}
+
+Cette structure regroupe les \textbf{attribus fondamentaux} permettant de caractériser l'ensemble des types d’acteurs (comme les joueurs ou les projectiles), qu’ils soient mobiles, destructibles, ou non. Certaines propriétés, telles que \texttt{location}, \texttt{speed} ou \texttt{health}, ne sont pas requises pour tous les types d’acteurs --- c’est pourquoi elles sont marquées comme optionnelles (avec \texttt{?}). Cela permet une flexibilité maximale tout en conservant une structure commune pour tous les acteurs.
+
+\vspace{2mm}
+En plus des propriétés classiques, \texttt{Attributes} contient également des \textbf{méthodes fonctionnelles} permettant de générer une nouvelle version des attributs à partir de l’ancienne, en appliquant une modification. Par exemple :
+
+\begin{itemize}
+  \item \texttt{changeHealth(n)} retourne une nouvelle version avec une santé modifiée ;
+  \item \texttt{changeLocation(pos)} met à jour la position de l’acteur ;
+  \item \texttt{shield(v)} modifie la présence ou non d’un bouclier (spécifique au type \textit{player}) ;
+\end{itemize}
+
+\vspace{2mm}
+Cette approche facilite la mise à jour des acteurs dans un contexte immutable, où chaque transformation crée un nouvel objet au lieu de modifier directement l’ancien.
+
+\vspace{2mm}
+Un autre champ important est \texttt{actions}, qui contient l’ensemble des comportements que peut effectuer un acteur. Son type est défini comme suit :
+
+\vspace{2mm}
+\begin{lstlisting}[language=TypeScript, caption={Définition du type \texttt{Actions}}, label={lst:actions}]
+type Actions<X> = { [key: string]: (a: X, ...rest: any) => X }
+\end{lstlisting}
+
+Il s’agit d’un dictionnaire de fonctions, indexé par une chaîne de caractères correspondant au nom de l’action, qui prend en paramètre un acteur (et éventuellement d'autres arguments) et retourne une nouvelle version de cet acteur. Cela permet de centraliser les actions spécifiques à chaque type d’acteur tout en les appliquant de manière uniforme à travers le moteur du jeu.
+
+\vspace{2mm}
+Le paramètre générique \texttt{<A>} dans \texttt{A.Attributes<A>} permet d'abstraire le type d'acteur sans avoir accès à la définition complète de \texttt{Actor} à ce stade. Cette abstraction permet la définition des actions propres à chaque type d'acteur au sein de \texttt{Attribute}.
+
