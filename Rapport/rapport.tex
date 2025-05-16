@@ -450,3 +450,165 @@ Dans un environnement synchrone où chaque acteur évolue à chaque \textit{tick
 \subsection*{Mécanisme}
 
 La mécanique du \texttt{snapshot} permet de capturer l’état global du jeu à un instant donné — autrement dit, l’état de l’ensemble des acteurs dans le monde — puis d’y revenir ultérieurement. Cette sauvegarde est réalisée à \textit{tick}, créant ainsi une séquence temporelle des états du jeu. L’objectif est de pouvoir annuler les dernières actions effectuées par le joueur.
+
+\subsection*{Implémentation}
+
+Le type \texttt{snapshot} est une structure qui encapsule la liste des mondes précédents, ainsi qu’un pointeur vers l’état courant. Chaque appel à la fonction \texttt{save} ajoute une nouvelle version du monde à cette liste, tandis que la fonction \texttt{revert} permet de revenir en arrière dans cette séquence d’états.
+
+\vspace{3mm}
+
+\begin{lstlisting}[language=TypeScript, caption={Définition du type \texttt{snapshot}}, label={lst:snapshot}]
+type snapshot = {
+  worlds: W.world[];
+  current: number;
+  save: (w: W.world) => snapshot;
+  revert: (steps?: number) => W.world;
+};
+\end{lstlisting}
+
+\vspace{3mm}
+
+La fonction \texttt{make\_snapshot} permet de créer un objet \texttt{snapshot} initial à partir d’un monde donné. Elle initialise la liste avec un seul élément et positionne l’index courant à 0.
+
+\subsection*{Fonctionnement}
+
+Chaque fois que le jeu évolue, le runtime peut appeler \texttt{save} à chaque tick pour mémoriser le nouvel état du monde. Si l’utilisateur demande à revenir en arrière (par exemple via une touche de raccourci), un appel à \texttt{revert} permet de revenir à un ou plusieurs états précédents.
+
+Le mécanisme gère intelligemment l’historique : si l’on revient en arrière puis que l’on sauvegarde un nouvel état, tous les états futurs sont alors supprimés, assurant ainsi une logique d’historique linéaire.
+
+\vspace{3mm}
+
+\begin{lstlisting}[language=TypeScript, caption={Exemple de création et utilisation d’un \texttt{snapshot}},label={lst:make-snapshot}]
+const s = make_snapshot(initialWorld);
+s.save(newWorld); // Sauvegarde d'un nouveau monde
+s.revert(2);       // Retourne deux etats en arriere
+\end{lstlisting}
+
+\subsection*{Intégration fonctionnelle}
+
+Ce système respecte les principes de la programmation fonctionnelle en encapsulant l’état sans effet de bord visible. Chaque appel à \texttt{save} retourne un nouvel objet \texttt{snapshot}, bien que, pour des raisons d’efficacité, nous utilisons ici une mutation contrôlée (modification en place) en assumant que cet usage reste local et sans conséquence extérieure.
+
+\section{Affichage du jeu}
+
+L’affichage constitue l’un des aspects les plus essentiels du jeu, car il permet aux joueurs de percevoir l’état du monde et d’interagir efficacement avec celui-ci.\\
+
+Le rendu visuel du jeu est entièrement géré par la bibliothèque \texttt{Terminal-kit}, permettant une interface textuelle dynamique dans le terminal. Cette solution offre un contrôle précis du positionnement des éléments et une gestion réactive des entrées utilisateur.
+
+\subsection{Architecture de rendu avec Terminal-kit}
+
+\texttt{Terminal-kit} est une bibliothèque Node.js dédiée à la création d’interfaces en mode texte riches. Elle permet un contrôle précis du positionnement, de la couleur et du style des caractères dans le terminal, ainsi qu'une gestion fluide des événements clavier.
+
+\subsubsection{Affichage des entités du monde}
+
+Chaque entité (joueur, ennemis, projectiles, bonus, etc.) est représentée par un symbole spécifique affiché à sa position dans la grille. La couleur est choisie dynamiquement selon le type d’entité, améliorant la lisibilité.
+
+\begin{lstlisting}[language=TypeScript,
+    caption={Positionnement et coloration d'un acteur},
+]
+terminal.moveTo(enemy.x, enemy.y);
+terminal.red('X');
+\end{lstlisting}
+
+Cette méthode garantit un affichage explicite et non ambigu, facilitant la distinction entre les différents éléments du jeu.
+
+\subsubsection{Réception des entrées clavier}
+
+Les interactions du joueur sont traitées aussi par \texttt{Terminal-kit}. Ce mécanisme permet une capture instantanée et non bloquante des commandes clavier.
+
+\begin{lstlisting}[
+caption={Exemple de traitement des entrées clavier},
+language=TypeScript
+]
+terminal.on('key', (name) => {
+    if (name === 'LEFT') move();
+    if (name === 'SPACE') shoot();
+});
+\end{lstlisting}
+\label{fig:keyboard-handling}
+
+Cette approche événementielle évite les blocages de l'exécution et permet une très bonne réactivité, même dans un environnement purement terminal.
+
+\subsubsection{Mécanisme de rafraîchissement de l'écran}
+
+Le terminal est nettoyé puis redessiné à chaque itération de la boucle de jeu. Cela permet de garantir une mise à jour cohérente et complète de l'interface.
+
+\begin{lstlisting}[language=TypeScript,
+    caption={Positionnement et coloration d'un acteur},
+]
+terminal.clear();
+renderWorld(world);
+\end{lstlisting}
+
+Même si cela peut sembler coûteux, la légèreté du terminal et l’absence de rendu graphique complexe permettent un affichage fluide.
+
+\subsection{Apparition autonome des éléments de jeu}
+
+Pour gérer l’apparition régulière de certains éléments du jeu (comme les projectiles, ennemis ou obstacles), nous avons conçu des fonctions autonomes, telles que \texttt{spawnShootersBullets}, qui s’exécutent de manière cyclique avec un délai.\\
+
+\noindent Nous avons profité du fait que les fonctions en JavaScript sont de première classe, ce qui permet de les passer comme argument à d’autres fonctions. En particulier, \texttt{setTimeout} étant une fonction d’ordre supérieur, elle accepte une fonction comme paramètre. Cela nous permet de définir directement une fonction anonyme à l’intérieur de l’appel, ce qui rend le code plus compact et plus clair.\\
+
+\begin{lstlisting}[language=TypeScript,
+    caption={Positionnement et coloration d'un acteur},
+    label={fig:spawn-mechanism}
+]
+function spawnShootersBullets() {
+    setTimeout(() => {
+        generate_shooterBullet(world);
+        spawnShootersBullets();
+    }, 800);
+}
+\end{lstlisting}
+
+Cette stratégie permet une rejouabilité importante sans surcharge algorithmique.
+
+\subsection{Structure de la boucle principale du jeu}
+
+La fonction \texttt{gameLoop} représente le cœur du jeu : elle est appelée en continu pour faire évoluer la situation du jeu. Chaque appel de cette boucle correspond à un "tick".
+
+La logique centrale repose sur une boucle auto-rappelée via \texttt{setTimeout}, garantissant un déroulement fluide, même sans moteur graphique.
+
+\begin{lstlisting}[language=TypeScript,
+    caption={Positionnement et coloration d'un acteur},
+]
+function gameLoop() {
+  if (!gameOver) {
+    world.tick(world);
+    renderWorld(world);
+  }
+  setTimeout(gameLoop, TICK_DURATION);
+}
+\end{lstlisting}
+
+\section{Conformité à la programmation fonctionnelle}
+\label{sec:functional-validation}
+
+Dans le but d’assurer une adhérence stricte aux principes de la programmation fonctionnelle, l’ensemble de notre implémentation a été conçu selon des règles précises, appuyées par des mécanismes de contrôle rigoureux. Cette section détaille les mesures mises en œuvre pour garantir cette conformité.
+
+\subsection{Immutabilité des données}
+La gestion de l’état s’appuie exclusivement sur des structures de données immuables, garantissant l’intégrité des objets tout au long du cycle de vie du programme :
+\begin{itemize}
+\item \textbf{Déclarations en lecture seule} : tous les types représentant l’état du jeu — en particulier la structure \texttt{GameState} qui permet d'encapsuler tous les paramètres définissant l'état du jeu — sont annotés avec des propriétés \texttt{readonly}, empêchant toute modification après leur création.
+\item \textbf{Création de nouveaux états} : chaque fonction de transition (par exemple \texttt{updateGameState}, \texttt{handleShield}) retourne une nouvelle instance de \texttt{GameState}, sans jamais altérer l’objet source.
+\end{itemize}
+
+\subsection{Pureté des fonctions}
+Toutes les transformations de données sont assurées par des fonctions pures, c’est-à-dire sans effet de bord. À ce titre :
+\begin{itemize}
+\item Les fonctions de génération (\texttt{generateStone}, \texttt{generateShooter}, etc.) et de calcul (\texttt{calculateStoneSpawnRate}, \texttt{renderHealthBar}) ne dépendent d’aucun état externe.
+\item Elles ne modifient aucune variable globale et garantissent un résultat uniquement déterminé par leurs paramètres d’entrée.
+\end{itemize}
+
+\subsection{Isolation stricte des effets de bord}
+Les rares interactions avec l’environnement (affichage terminal, temporisation, gestion du cycle de vie du programme) sont isolées dans des modules spécialisés afin de préserver la pureté de l’essentiel du code :
+\begin{itemize}
+\item Les opérations liées à l’environnement (initialisation du terminal, lecture des entrées utilisateur, rendu à l’écran) sont regroupées dans un module dédié.
+\item Les mécanismes asynchrones, comme \texttt{setTimeout} pour le déclenchement d’événements, n’affectent pas directement l’état : ils invoquent uniquement des fonctions pures telles que \texttt{updateState}.
+\end{itemize}
+
+\section{Conclusion}
+Dans le cadre du projet Acting Shooting Star, nous avons eu l’opportunité de concevoir et de développer une architecture de jeu fondée sur un modèle d’acteurs fonctionnels, en TypeScript. Ce projet nous a permis de mettre en pratique de nombreuses notions abordées durant l’année, telles que la programmation fonctionnelle, la gestion des effets de bord, ainsi que l’organisation modulaire du code.\\
+La création de notre jeu ROCKET VS ALIEN, basé sur un système d’acteurs et de messages, nous a confrontés à plusieurs défis : construire un moteur de jeu (runtime) fiable, gérer l’espace de jeu de manière cohérente, permettre aux acteurs de communiquer entre eux, ou encore créer de nouveaux acteurs pendant la partie.\\
+Ce projet nous a aussi permis d’approfondir notre compréhension de la programmation fonctionnelle, tout en mettant en pratique des principes importants comme la clarté du code, la testabilité, et la modularité. \\
+Travailler en groupe nous a appris à bien communiquer, à répartir les tâches efficacement, et à collaborer pour résoudre ensemble les problèmes. Cela a renforcé nos compétences techniques et notre capacité à travailler sur un projet long et évolutif.
+
+\end{document}
