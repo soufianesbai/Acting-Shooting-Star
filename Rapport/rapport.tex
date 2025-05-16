@@ -301,3 +301,152 @@ Il s’agit d’un dictionnaire de fonctions, indexé par une chaîne de caract�
 \vspace{2mm}
 Le paramètre générique \texttt{<A>} dans \texttt{A.Attributes<A>} permet d'abstraire le type d'acteur sans avoir accès à la définition complète de \texttt{Actor} à ce stade. Cette abstraction permet la définition des actions propres à chaque type d'acteur au sein de \texttt{Attribute}.
 
+\vspace{2mm}
+En résumé, le type \texttt{Attributes} regroupe les traits communs à tous les acteurs, tout en offrant les outils nécessaires pour générer leurs évolutions de manière propre et contrôlée. Cette conception vise à garantir une architecture claire, modulaire et facilement extensible.
+
+
+
+\subsection{Définition et gestion des actions}
+
+Le fonctionnement du jeu repose essentiellement sur les actions exécutées par les différents acteurs qui peuplent l’univers simulé. Ces actions couvrent un large éventail de comportements, tels que \verb|move|, \verb|heal|, \verb|shoot|, \verb|freeze|, \verb|setShield|, parmis d'autres. Chaque acteur interagit avec les autres selon ses propres capacités, et c’est précisément cette diversité comportementale qui rend nécessaire une conception flexible et généralisée de la structure \verb|Actors|.
+
+Pour gérer cette diversité, chaque type d’acteur est associé à un tableau associatif d’actions, qui permet de lier dynamiquement des fonctions spécifiques à des messages ou événements particuliers. Cette approche modulaire facilite l’extension des comportements sans complexifier l’architecture logicielle.
+
+Concrètement, chaque fonction \verb|make_X| (par exemple \verb|make_player|, \verb|make_projectile|, etc.) est responsable de construire une instance d’\texttt{Attributes} propre au type concerné, en définissant notamment le champ \texttt{actions} avec les comportements spécifiques souhaités.
+
+\vspace{3mm}
+
+\noindent Un exemple d’une telle construction d’actions est donné ci-dessous pour le type d’acteur \verb|PLAYER|~:
+
+\begin{lstlisting}[language=TypeScript, caption={Extrait du code de \texttt{make\_player}}, label={lst:player-actions}]
+import * as X  from "#src/actions.js"
+function make_player(p: At.Position): Ac.Actor{
+    // du code ...
+    const playerActions : At.Actions<Ac.Actor> = {
+        shoot : X.shoot,
+        setShield : X.setShield,
+        collide : X.playerCollide,
+        move : X.move
+    };
+    // du code ..
+\end{lstlisting}
+
+L’extrait de code présenté dans le listing~\ref{lst:player-actions} illustre l’initialisation des actions associées à un acteur de type \verb|PLAYER|. On remarque que seules trois actions fondamentales sont définies : \verb|shoot|, \verb|move| et \verb|collide|. Ces actions représentent le cœur des interactions du joueur dans le jeu, lui permettant à la fois de se déplacer, d’attaquer, mais aussi de réagir à son environnement.
+
+Parmi ces actions, \verb|collide| se distingue par son rôle pivot : elle orchestre les réactions du joueur face aux interactions avec d'autres entités. Son comportement, adapté à chaque type d’acteur, mérite une attention particulière que nous détaillons dans la suite.
+
+\subsection{Mécanisme des collisions}
+\label{sec:mécanisme-collide}
+
+Le système de collision est conçu pour permettre des interactions différenciées et spécifiques entre les acteurs du jeu. Chaque acteur possède une action \verb|collide|, responsable de définir le comportement à adopter lors d’une collision avec un autre acteur. Cette fonction reçoit en paramètre, en plus de l’acteur lui-même, le type de l’acteur avec lequel il est entré en collision.
+
+Par exemple, lorsqu’un acteur de type \textit{player} entre en collision avec un acteur quelconque, la fonction \verb|playerCollide| appliquera une logique différente selon qu'il s'agit d'un \texttt{SHOOTERBULLET} ou bien un \texttt{POWERUP}. De même, \texttt{potionCollide} permet qu'un acteur de type \texttt{FREEZE} disparait lors d'un contact avec le \texttt{player}, mais continue son parcours naturellemnt lors d'aucun autre type de collision.
+
+Dans ce jeu, nous avons défini les règles de collision suivantes pour les différents types d’acteurs, par exemple pour un acteur de type \texttt{PLAYER}: 
+
+\begin{itemize}
+    \item {Collision avec une \textit{potion}} : activation de l’effet associé (soin, freeze, etc.).
+    \item Collision avec un ennemi, un projectile ennemi ou un obstacle (ou \textit{stone}): réception de dégâts.
+\end{itemize}
+
+Ainsi, une fois qu’une collision est détectée, un message \textit{collide} est envoyé aux deux acteurs impliqués, indiquant le type de l’acteur opposé. Ces messages sont ensuite traités à la fin du \verb|tick|, lorsque chaque acteur met à jour son état. Cette approche permet de gérer les conséquences des collisions (perte de vie, disparition, activation d’effet, etc.).
+
+\section{Runtime : Structure du Monde}
+\label{sec:runtime}
+Le \textit{runtime} constitue le cœur dynamique de notre environnement d’exécution, orchestrant l’évolution des \textit{acteurs} à travers le temps, la gestion des messages, la détection des collisions, ainsi que l'intégration d'acteurs nouvellement créés. Cette architecture repose sur la structure centrale \texttt{world}, décrite ci-dessous.
+
+\subsection{Structure du Monde (\texttt{world})}
+Le listing~\ref{fig:world} ci-dessous présente l'implémentation de la structure world réalisée.
+
+\begin{lstlisting}[caption={Définition du type \texttt{world}},label={lst:snapshot}]
+type World = {
+  player: A.Actor;
+  actors: A.Actor[]; 
+  score: A.Actor;
+  added: A.Actor[];
+  tick: () => World;  
+  transmit: (messages: A.Message[]) => void;
+  include: (newActors: A.Actor[]) => void,
+}
+
+\end{lstlisting}
+\label{fig:world}
+
+La structure \texttt{world} contient trois groupes d’acteurs : le \texttt{joueur} (player), les \texttt{actors} actifs, et le \texttt{score} du jeu. Elle maintient également une liste temporaire \texttt{added} destinée à stocker les nouveaux acteurs à intégrer lors du prochain tick.
+
+\begin{itemize}
+  \item \texttt{tick}: fonction principale qui met à jour l'état du monde à chaque frame.
+  \item \texttt{transmit}: transmet une liste de messages à tous les acteurs du monde.
+  \item \texttt{include}: ajoute dynamiquement de nouveaux acteurs dans la liste \texttt{added}.
+\end{itemize}
+
+\subsection{Mécanisme de mise à jour du monde: \texttt{tick()}}
+Le jeu repose sur un système de \textbf{ticks}, déclenchés à intervalles réguliers. À chaque tick, les étapes suivantes sont exécutées de manière synchrone :
+
+\begin{enumerate}
+    \item \textbf{Mise à jour des acteurs} \\
+    Tous les acteurs (joueur, ennemis, projectiles...), y compris le score, reçoivent un message \verb|tick| pour actualiser leur état. Si un acteur est détecté comme mort, il est marqué comme tel par une action \verb|kill|.
+
+    \item \textbf{Gestion des collisions} \\
+    Les collisions entre acteurs sont détectées et traitées via la fonction \verb|handleCollisions| (le mécanisme de la gestion des collisions sera abordé en détails dans la section \ref{sec:collisions}). Par exemple, un projectile touchant un alien diminue sa vie, et peut le tuer.
+
+    \item \textbf{Déplacement} \\
+    Chaque acteur avec une vitesse non nulle reçoit un message \verb|move|, déplaçant sa position selon sa vitesse. Cela nous facilite la gestion manuelle des acteurs qui sont tout le temps en mouvement.
+
+    \item \textbf{Ajout de nouveaux acteurs} \\
+    Certains acteurs (ex. aliens, projectiles, bonus générés) sont créés pendant le tick. Ils sont stockés dans une liste temporaire puis intégrés dans monde à la fin du tick.
+\end{enumerate}
+
+\subsection{Gestion des collisions}
+\label{sec:gestion-collisions}
+
+La gestion des collisions joue un rôle central dans le gameplay, assurant l'interaction physique entre les différents acteurs (fusée, ennemis, projectiles, bonus, obstacles) de manière cohérente et réactive. Cette section détaille la logique de détection et de traitement des collisions implémentée dans notre architecture fonctionnelle.
+
+\vspace{-2mm}
+\subsubsection*{Principe de détection}
+La détection des collisions repose sur deux mécanismes complémentaires :
+\begin{itemize}
+  \item \textbf{Collision statique} (coïncidence de position) : deux acteurs sont considérés en collision si leurs coordonnées exactes coïncident à la fin d'un \textit{tick}.  
+  \item \textbf{Collision dynamique} (croisement de trajectoires) : prise en compte des positions successives \textit{avant} et \textit{après} déplacement pour détecter les cas où deux acteurs traversent la même case sans y finir, évitant de manquer des contacts rapides.
+\end{itemize}
+
+Le code TypeScript correspondant est extrait de \texttt{detectCollisions}. Un premier filtrage génère toutes les paires possibles d'acteurs, puis deux fonctions prédicat testent respectivement la coïncidence de position et le croisement de trajectoires :
+
+\begin{lstlisting}[language=TypeScript, caption={Fonctionnement de \texttt{detectCollisions}}, label={lst:detect-collisions}]
+function detectCollisions(actors: A.Actor[]): [A.Actor, A.Actor][] {
+  // ... Generation des paires ...
+  const areColliding = ([a1, a2]) => {
+    // Verification du collision des positions actuelles 
+  };
+  const haveCollided = ([a1, a2]) => {
+    // Verification des positions de \"oldVersion\" et detection de croisement de trajectoires
+  };
+  return generatePairs(actors).filter(pair =>
+    areColliding(pair) || haveCollided(pair)
+  );
+}
+\end{lstlisting}
+
+\subsubsection*{Traitement des collisions}
+Une fois les paires en collision détectées, la fonction \texttt{handleCollisions} envoie à chaque acteur le message \texttt{collide} en passant en paramètre le \textit{type} de l'acteur adversaire et la liste des acteurs :
+
+\begin{lstlisting}[language=TypeScript, caption={Fonctionnement de \texttt{handleCollisions}}, label={lst:handle-collisions}]
+function handleCollisions(actors: A.Actor[]) {
+  const collisions = detectCollisions(actors);
+  collisions.forEach(([a1, a2]) => {
+    a1.send({ key: "collide", params: [a2.attributes.type, actors] });
+    a2.send({ key: "collide", params: [a1.attributes.type, actors] });
+  });
+}
+\end{lstlisting}
+ 
+Après réception de ce message, l’acteur appelle sa fonction \texttt{collide}, qui détermine la réaction appropriée au contact, comme détaillé dans la section~\ref{sec:mecanisme-collide}.
+
+\section{Gestion de l'historique du monde : Snapshot}
+\label{sec:snapshot}
+
+Dans un environnement synchrone où chaque acteur évolue à chaque \textit{tick}, il peut être utile de conserver un historique des états du jeu. Cette fonctionnalité est essentielle pour mettre en œuvre des mécanismes de retour en arrière (\textit{undo}). Pour cela, nous avons introduit une structure appelée \texttt{snapshot}.
+
+\subsection*{Mécanisme}
+
+La mécanique du \texttt{snapshot} permet de capturer l’état global du jeu à un instant donné — autrement dit, l’état de l’ensemble des acteurs dans le monde — puis d’y revenir ultérieurement. Cette sauvegarde est réalisée à \textit{tick}, créant ainsi une séquence temporelle des états du jeu. L’objectif est de pouvoir annuler les dernières actions effectuées par le joueur.
