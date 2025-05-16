@@ -116,7 +116,7 @@ const renderHealthBar = (health: number, maxHealth: number = 10, width: number =
 
 // Main rendering logic
 const renderWorld = (state: GameState): void => {
-    const { world, hits, heal, warningTime, healTime, oldHealth, gridWidth, gridHeight } = state;
+    const { world, warningTime, healTime, gridWidth, gridHeight } = state;
 
     terminal.clear();
     printBorder(gridWidth, gridHeight);
