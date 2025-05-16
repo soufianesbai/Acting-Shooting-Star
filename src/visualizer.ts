@@ -181,31 +181,29 @@ function renderWorld(world: W.world) {
 
     // Right column UI
     terminal.moveTo(uiRightColumn, uiStartY).red('╔═════════════════════════════╗');
-    terminal.moveTo(uiRightColumn, uiStartY + 1).red(`║  Lives: ${renderLives(lives)}`);
-    terminal.moveTo(uiRightColumn + 30, uiStartY + 1).red('║');
-    terminal.moveTo(uiRightColumn, uiStartY + 2).red(`║  Health: ${world.player.attributes.health}/${10} ${statusEffects}`);
-terminal.moveTo(uiRightColumn + 30, uiStartY + 2).red('║');
-    terminal.moveTo(uiRightColumn, uiStartY + 3).red(`║  Health Bar : ${healthBar}`);
+    terminal.moveTo(uiRightColumn, uiStartY + 1).red(`║  Health: ${world.player.attributes.health}/${10} ${statusEffects}`);
+terminal.moveTo(uiRightColumn + 30, uiStartY + 1).red('║');
+    terminal.moveTo(uiRightColumn, uiStartY + 2).red(`║  Health Bar : ${healthBar}`);
+    terminal.moveTo(uiRightColumn + 30, uiStartY + 2).red('║');
+    terminal.moveTo(uiRightColumn, uiStartY + 3).red(`║  level: ${level}`);
     terminal.moveTo(uiRightColumn + 30, uiStartY + 3).red('║');
-    terminal.moveTo(uiRightColumn, uiStartY + 4).red(`║  level: ${level}`);
-    terminal.moveTo(uiRightColumn + 30, uiStartY + 4).red('║');
-    terminal.moveTo(uiRightColumn, uiStartY + 5).red('║                             ║');
-    terminal.moveTo(uiRightColumn, uiStartY + 6).red(`║  Score: ${Math.floor(world.score.attributes.score!)}`);
-    terminal.moveTo(uiRightColumn + 30, uiStartY + 6).red('║');
-    terminal.moveTo(uiRightColumn, uiStartY + 7).red('╚═════════════════════════════╝');
+    terminal.moveTo(uiRightColumn, uiStartY + 4).red('║                             ║');
+    terminal.moveTo(uiRightColumn, uiStartY + 5).red(`║  Score: ${Math.floor(world.score.attributes.score!)}`);
+    terminal.moveTo(uiRightColumn + 30, uiStartY + 5).red('║');
+    terminal.moveTo(uiRightColumn, uiStartY + 6).red('╚═════════════════════════════╝');
 
     if (world.player.attributes.hasShield) {
-        terminal.moveTo(uiRightColumn, uiStartY + 5).red('║  Shield:');
-        terminal.moveTo(uiRightColumn + 11, uiStartY + 5).green('ACTIVE');
+        terminal.moveTo(uiRightColumn, uiStartY + 4).red('║  Shield:');
+        terminal.moveTo(uiRightColumn + 11, uiStartY + 4).green('ACTIVE');
     } else {
-        terminal.moveTo(uiRightColumn, uiStartY + 5).red('║  Shield: INACTIVE           ║');
+        terminal.moveTo(uiRightColumn, uiStartY + 4).red('║  Shield: INACTIVE           ║');
     }
     if (world.score.attributes.score! > 2000) {
         const Boss = world.actors.find(actor => actor.attributes.type === At.actorType.BOSS);
         if (Boss) {
             if (!Boss.attributes.health) throw new Error("Boss w/ health.");
             const bossHealthBar = renderHealthBar(Boss.attributes.health, 100, 15);
-            terminal.moveTo(uiRightColumn, uiStartY + 9).red(`Boss health: ${bossHealthBar}`);
+            terminal.moveTo(uiRightColumn, uiStartY + 8).red(`Boss health: ${bossHealthBar}`);
         }
     }
 }
@@ -234,17 +232,6 @@ terminal.on('key', (name: string) => {
 function count_type(actors: Ac.Actor[], type: At.actorType): number {
     const newFromType: Ac.Actor[] = actors.filter((x) => x.attributes.type === type);
     return newFromType.length;
-}
-
-function renderLives(lives: number): string {
-    const fullHeart = '❤️';
-    const emptyHeart = ' ';
-    let hearts = '';
-    for (let i = 1; i <= 3; i++) {
-        hearts += (i <= lives) ? fullHeart : emptyHeart;
-        hearts += ' ';
-    }
-    return hearts.trim();
 }
 
 // Constrain player movement inside the grid

@@ -1,454 +1,506 @@
-// import * as A from '#src/actor.js';
-// import * as C from '#src/caracters.js';
+import * as A from '#src/attributes.js';
+import * as Actor from '#src/actor.js';
+import * as C from '#src/caracters.js';
+import * as Actions from '#src/actions.js';
 
-// describe('Actor Tests', () => {
-//   let actor: A.actor;
-//   let anotherActor: A.actor;
+describe('Actor Tests', () => {
+    let actor: Actor.Actor;
+    let anotherActor: Actor.Actor;
 
-//   beforeEach(() => {
-//     actor = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-//     anotherActor = A.make_actor({ x: 0, y: 0 }, null ,0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-//   });
+    beforeEach(() => {
+        const actions: A.Actions<Actor.Actor> = {
+            move: Actions.move,
+            collide: (a) => a,
+            update: (a) => a
+        };
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            health: 0,
+            a: actions
+        });
+        actor = Actor.make_actor(attributes, null);
+        anotherActor = Actor.make_actor(attributes, null);
+    });
 
-//   test('Initial actor position', () => {
-//     expect(actor.location).toEqual({ x: 0, y: 0 });
-//     expect(actor.update(actor)).toStrictEqual(actor);
-//   });
+    test('Initial actor position', () => {
+        expect(actor.attributes.location).toEqual({ x: 0, y: 0 });
+        expect(actor.update(actor)).toStrictEqual(actor);
+    });
 
-//   test('Single move action', () => {
-//     const action: A.message = { key: "move", params: [1, 1] };
-//     actor.send(action);
-//     expect(actor.update(actor)).not.toBe(actor);
-//     const newActor = actor.send({ key: "tick", params: [] });
-//     expect(newActor?.location).toEqual({ x: 1, y: 0 });
-//   });
+    test('Single move action', () => {
+        const action: Actor.message = { key: "move", params: [1, 1] };
+        actor.send(action);
+        expect(actor.update(actor)).not.toBe(actor);
+        const newActor = actor.send({ key: "tick", params: [] });
+        expect(newActor?.attributes.location).toEqual({ x: 1, y: 1 });
+    });
 
-//   test('Multiple move actions', () => {
-//     const actions: A.message[] = [
-//       { key: "move", params: [1, 1] },
-//       { key: "move", params: [2, 2] },
-//       { key: "move", params: [3, 3] },
-//     ];
+    test('Multiple move actions', () => {
+        const actions: Actor.message[] = [
+            { key: "move", params: [1, 1] },
+            { key: "move", params: [2, 2] },
+            { key: "move", params: [3, 3] },
+        ];
 
-//     actions.forEach(action => actor.send(action));
-//     expect(actor.update(actor)).not.toBe(actor);
-//     const newActor = actor.send({ key: "tick", params: [] });
-//     expect(newActor?.location).toEqual({ x: 6, y: 0 });
-//   });
+        actions.forEach(action => actor.send(action));
+        expect(actor.update(actor)).not.toBe(actor);
+        const newActor = actor.send({ key: "tick", params: [] });
+        expect(newActor?.attributes.location).toEqual({ x: 6, y: 6 });
+    });
 
-//   test('Move action with negative values', () => {
-//     const action: A.message = { key: "move", params: [-3, -2] };
-//     actor.send(action);
-//     const newActor = actor.send({ key: "tick", params: [] });
-//     expect(newActor?.location).toEqual({ x: -3, y: 0 });
-//   });
+    test('Move action with negative values', () => {
+        const action: Actor.message = { key: "move", params: [-3, -2] };
+        actor.send(action);
+        const newActor = actor.send({ key: "tick", params: [] });
+        expect(newActor?.attributes.location).toEqual({ x: -3, y: -2 });
+    });
 
-//   test('Multiple ticks without moves', () => {
-//     const tickAction: A.message = { key: "tick", params: [] };
-//     const p = C.make_player({x:0,y:0});
+    test('Multiple ticks without moves', () => {
+        const tickAction: Actor.message = { key: "tick", params: [] };
+        const p = C.make_player({ x: 0, y: 0 });
 
-//     const newActor1 = p.send(tickAction);
-//     expect(newActor1?.oldVersion?.location).toStrictEqual(p?.location);
-//     expect(newActor1?.oldVersion).toEqual(p);
-//     expect(newActor1?.oldVersion?.oldVersion).toEqual(null);
+        const newActor1 = p.send(tickAction);
+        expect(newActor1?.oldVersion?.attributes.location).toStrictEqual(p?.attributes.location);
+        expect(newActor1?.oldVersion).toEqual(p);
+        expect(newActor1?.oldVersion?.oldVersion).toEqual(null);
 
-//     const newActor2 = newActor1?.send(tickAction);
-//     expect(newActor2?.oldVersion?.location).toStrictEqual(newActor1?.location);
-//     expect(newActor2?.oldVersion?.oldVersion?.location).toStrictEqual(actor.location);
-//     expect(newActor2?.oldVersion?.update(actor)).toEqual(actor);
+        const newActor2 = newActor1?.send(tickAction);
+        expect(newActor2?.oldVersion?.attributes.location).toStrictEqual(newActor1?.attributes.location);
+        expect(newActor2?.oldVersion?.oldVersion?.attributes.location).toStrictEqual(p.attributes.location);
+        expect(newActor2?.oldVersion?.update(p)).toEqual(p);
 
-//     const newActor3 = newActor2?.send(tickAction);
-//     expect(newActor3?.oldVersion?.location).toStrictEqual(newActor2?.location);
-//     expect(newActor3?.oldVersion?.update(actor)).toEqual(actor);
-//   });
+        const newActor3 = newActor2?.send(tickAction);
+        expect(newActor3?.oldVersion?.attributes.location).toStrictEqual(newActor2?.attributes.location);
+        expect(newActor3?.oldVersion?.update(p)).toEqual(p);
+    });
 
-//   test('Alternating moves and ticks', () => {
-//     const moveAction: A.message = { key: "move", params: [1, 1] };
-//     const tickAction: A.message = { key: "tick", params: [] };
+    test('Alternating moves and ticks', () => {
+        const moveAction: Actor.message = { key: "move", params: [1, 1] };
+        const tickAction: Actor.message = { key: "tick", params: [] };
 
-//     actor.send(moveAction);
-//     let newActor = actor.send(tickAction);
-//     expect(newActor?.oldVersion?.location).toEqual({ x: 0, y: 0 });
-//     expect(newActor?.location).toEqual({ x: 1, y: 0 });
-//     newActor?.send(moveAction);
-//     newActor = newActor?.send(tickAction);
-//     expect(newActor?.location).toEqual({ x: 2, y: 0 });
-//     expect(newActor?.oldVersion?.location).toEqual({ x: 1, y: 0 });
-//     expect(newActor?.update(actor)).toStrictEqual(actor);
-//   });
+        actor.send(moveAction);
+        let newActor = actor.send(tickAction);
+        expect(newActor?.oldVersion?.attributes.location).toEqual({ x: 0, y: 0 });
+        expect(newActor?.attributes.location).toEqual({ x: 1, y: 1 });
 
-//   test('Move with zero values', () => {
-//     const action: A.message = { key: "move", params: [0, 0] };
-//     actor.send(action);
-//     const newActor = actor.send({ key: "tick", params: [] });
-//     expect(newActor?.location).toEqual({ x: 0, y: 0 });
-//     expect(newActor?.update(actor)).toStrictEqual(actor);
-//   });
+        newActor?.send(moveAction);
+        newActor = newActor?.send(tickAction);
+        expect(newActor?.attributes.location).toEqual({ x: 2, y: 2 });
+        expect(newActor?.oldVersion?.attributes.location).toEqual({ x: 1, y: 1 });
+        expect(newActor?.update(actor)).toStrictEqual(actor);
+    });
 
-//   test('Multiple moves in different directions', () => {
-//     const actions: A.message[] = [
-//       { key: "move", params: [1, 1] },
-//       { key: "move", params: [-1, 2] },
-//       { key: "move", params: [3, -3] },
-//     ];
+    test('Move with zero values', () => {
+        const action: Actor.message = { key: "move", params: [0, 0] };
+        actor.send(action);
+        const newActor = actor.send({ key: "tick", params: [] });
+        expect(newActor?.attributes.location).toEqual({ x: 0, y: 0 });
+        expect(newActor?.update(actor)).toStrictEqual(actor);
+    });
 
-//     actions.forEach(action => actor.send(action));
-//     const newActor = actor.send({ key: "tick", params: [] });
-//     expect(newActor?.location).toEqual({ x: 3, y: 0 });
-//     expect(newActor?.update(actor)).toStrictEqual(actor);
-//   });
+    test('Multiple moves in different directions', () => {
+        const actions: Actor.message[] = [
+            { key: "move", params: [1, 1] },
+            { key: "move", params: [-1, 2] },
+            { key: "move", params: [3, -3] },
+        ];
 
-//   test('Update function identity', () => {
-//     const newActor = actor.send({ key: "tick", params: [] });
-//     expect(newActor?.update(newActor)).toStrictEqual(newActor);
-//   });
+        actions.forEach(action => actor.send(action));
+        const newActor = actor.send({ key: "tick", params: [] });
+        expect(newActor?.attributes.location).toEqual({ x: 3, y: 0 });
+        expect(newActor?.update(actor)).toStrictEqual(actor);
+    });
 
-//   test('Collision between two actors', () => {
-//     const actor1 = C.make_player({ x: 0, y: 0 });
-    
-//     actor1.send({ key: "collide", params: [A.actorType.STONE] });
-    
-//     const updatedActor = actor1.send({ key: "tick", params: [] });
-    
-//     expect(updatedActor?.health).toBe(9); 
-//   });
-  
-//   test('Healing an actor', () => {
-//     const actor = A.make_actor({ x: 0, y: 0 }, null , 1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-    
-//     actor.send({ key: "heal", params: [] });
-    
-//     const updatedActor = actor.send({ key: "tick", params: [] });
-    
-//     expect(updatedActor?.health).toBe(2); // Heal adds 1 health point, capped at 10
-//   });
+    test('Update function identity', () => {
+        const newActor = actor.send({ key: "tick", params: [] });
+        expect(newActor?.update(newActor!)).toStrictEqual(newActor);
+    });
 
-//   test('Actor is dead after collision', () => {
-//     const actorWithZeroHealth = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-//     expect(actorWithZeroHealth.isDead).toBe(true);
-//   });
+    test('Collision between two actors', () => {
+        const player = C.make_player({ x: 0, y: 0 });
 
-//   test('Actor dies when health drops to zero', () => {
-//     const actor = C.make_bullet({ x: 0, y: 0 },{x:0,y:0},A.actorType.PLAYERBULLET);
-    
-//     actor.send({ key: "collide", params: [A.actorType.STONE] });
-//     const updatedActor = actor.send({ key: "tick", params: [] });
-    
-//     expect(updatedActor?.health).toBe(0);
-//     expect(updatedActor?.isDead).toBe(true);
-//   });
+        player.send({ key: "collide", params: [A.actorType.STONE] });
 
-//   test('Actor health cannot exceed maximum (10)', () => {
-//     const actor = A.make_actor({ x: 0, y: 0 }, null , 6 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-    
-//     actor.send({ key: "heal", params: [] });
-//     const updatedActor = actor.send({ key: "tick", params: [] });
-    
-//     expect(updatedActor?.health).toBe(7); // Should be capped at 10, but heal only adds 1
-//   });
+        const updatedActor = player.send({ key: "tick", params: [] });
 
-//   test('Actor preserves health across multiple ticks', () => {
-//     const actor = C.make_player({ x: 0, y: 0 });
-    
-//     // First tick - no changes
-//     const firstTick = actor.send({ key: "tick", params: [] });
-//     expect(firstTick?.health).toBe(10);
-    
-//     // Heal the actor
-//     firstTick?.send({ key: "collide", params: [A.actorType.STONE] });
-//     const secondTick = firstTick?.send({ key: "tick", params: [] });
-//     expect(secondTick?.health).toBe(9); // Heal adds 1 health point
-    
-//     // Cause damage through collision
-//     secondTick?.send({ key: "heal", params: [] });
-//     const thirdTick = secondTick?.send({ key: "tick", params: [] });
-//     expect(thirdTick?.health).toBe(10);
-//   });
+        expect(updatedActor?.attributes.health).toBe(9);
+    });
 
-//   test('Multiple collisions reduce health accordingly', () => {
-//     const actor = C.make_player({ x: 0, y: 0 });
-    
-//     actor.send({ key: "collide", params: [A.actorType.STONE] });
-//     actor.send({ key: "collide", params: [A.actorType.STONE] });
-//     actor.send({ key: "collide", params: [A.actorType.STONE] });
-    
-//     const updatedActor = actor.send({ key: "tick", params: [] });
-    
-//     expect(updatedActor?.health).toBe(7); // 10 - 3 damage from collisions
-//   });
+    test('Healing an actor', () => {
+        const actions: A.Actions<Actor.Actor> = {
+            heal: Actions.heal,
+            update: (a) => a
+        };
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            health: 1,
+            a: actions
+        });
+        const healableActor = Actor.make_actor(attributes, null);
 
-//   test('Combined actions: move, collide, and heal in sequence', () => {
-//     const actor = C.make_player({ x: 0, y: 0 });
-    
-//     // Move, then collide, then heal
-//     actor.send({ key: "move", params: [3, 4] });
-//     actor.send({ key: "collide", params: [A.actorType.STONE] });
-//     actor.send({ key: "heal", params: [] });
-    
-//     const updatedActor = actor.send({ key: "tick", params: [] });
-    
-//     expect(updatedActor?.location).toEqual({ x: 3, y: 0 }); // Moved
-//     expect(updatedActor?.health).toBe(10); // 10 - 1 (collision) + 1 (healing) = 10
-//   });
+        healableActor.send({ key: "heal", params: [] });
 
-//   test('Time travel: accessing previous actor states', () => {
-//     const actor = C.make_player({ x: 0, y: 0 });
-    
-//     // First move and tick
-//     actor.send({ key: "move", params: [1, 1] });
-//     const firstMove = actor.send({ key: "tick", params: [] });
-    
-//     // Second move and tick
-//     firstMove?.send({ key: "move", params: [2, 2] });
-//     const secondMove = firstMove?.send({ key: "tick", params: [] });
-    
-//     // Third move and tick with health change
-//     secondMove?.send({ key: "move", params: [3, 3] });
-//     secondMove?.send({ key: "collide", params: [A.actorType.STONE] });
-//     const thirdMove = secondMove?.send({ key: "tick", params: [] });
-    
-//     // Check current state
-//     expect(thirdMove?.location).toEqual({ x: 6, y: 0});
-//     expect(thirdMove?.health).toBe(9);
-    
-//     // Check previous state (second move)
-//     expect(thirdMove?.oldVersion?.location).toEqual({ x: 3, y: 0 });
-//     expect(thirdMove?.oldVersion?.health).toBe(10);
-    
-//     // Check state before that (first move)
-//     expect(thirdMove?.oldVersion?.oldVersion?.location).toEqual({ x: 1, y: 0 });
-//     expect(thirdMove?.oldVersion?.oldVersion?.health).toBe(10);
-//   });
+        const updatedActor = healableActor.send({ key: "tick", params: [] });
 
-//   test('Actor dies if created with zero health', () => {
-//     const actor = A.make_actor({ x: 0, y: 0 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-//     expect(actor.isDead).toBe(true);
-//     expect(actor.health).toBe(0);
-//   });
+        expect(updatedActor?.attributes.health).toBe(2);
+    });
 
-//   test('Actor with negative health should be marked as dead', () => {
-//     const actor = A.make_actor({ x: 0, y: 0 }, null , -1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-//     expect(actor.isDead).toBe(true);
-//     expect(actor.health).toBe(-1);
-//   });
+    test('Actor is dead when isDead is true', () => {
+        const actions: A.Actions<Actor.Actor> = {};
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            health: 0,
+            isDead: true,
+            a: actions
+        });
+        const deadActor = Actor.make_actor(attributes, null);
+        expect(deadActor.attributes.isDead).toBe(true);
+    });
 
-//   test("Correctly counts actors of the given type", () => {
-//     const actors: A.actor[] = [
-//         C.make_player({ x: 0, y: 0 }),
-//         C.make_stone({ x: 1, y: 0 }),
-//         C.make_stone({ x: 2, y: 0 }),
-//         C.make_bullet({ x: 2, y: 0 }, { x: 2, y: 0 }, A.actorType.PLAYERBULLET),
-//     ];
+    test('Actor dies when health drops to zero', () => {
+        const bullet = C.make_bullet({ x: 0, y: 0 }, A.actorType.PLAYERBULLET);
 
-//     expect(A.count_type(actors, A.actorType.STONE)).toBe(2);
-//     expect(A.count_type(actors, A.actorType.PLAYER)).toBe(1);
-//     expect(A.count_type(actors, A.actorType.PLAYERBULLET)).toBe(1);
-//     expect(A.count_type(actors, A.actorType.ANY)).toBe(0); // Cas où il n'y a aucun acteur du type
-//   });
-    
-//   test("Returns 0 for an empty list", () => {
-//     expect(A.count_type([], A.actorType.STONE)).toBe(0);
-//   });
+        bullet.send({ key: "collide", params: [A.actorType.STONE] });
+        const updatedActor = bullet.send({ key: "tick", params: [] });
 
-//   // Tests supplémentaires pour couvrir les fonctionnalités manquantes
-  
-//   test('Player moves only horizontally', () => {
-//     const player = C.make_player({ x: 0, y: 0 });
-    
-//     player.send({ key: "move", params: [5, 10] });
-//     const movedPlayer = player.send({ key: "tick", params: [] });
-    
-//     expect(movedPlayer?.location).toEqual({ x: 5, y: 0 });
-//   });
-  
-//   test('Stone actor moves with default speed', () => {
-//     const stone = C.make_stone({ x: 0, y: 0 });
-    
-//     expect(stone.speed).toEqual({ x: 0, y: 0.4 });
-//   });
+        expect(updatedActor?.attributes.health).toBe(0);
+        expect(updatedActor?.attributes.isDead).toBe(true);
+    });
 
-//   test('Shooter actor moves with default speed', () => {
-//     const shooter = C.make_shooter({ x: 0, y: 0 });
-    
-//     expect(shooter.speed).toEqual({ x: 0, y: 0.3 });
-//   });
+    test('Actor health cannot exceed maximum (10)', () => {
+        const actions: A.Actions<Actor.Actor> = {
+            heal: Actions.heal,
+            update: (a) => a
+        };
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            health: 10,
+            a: actions
+        });
+        const maxHealthActor = Actor.make_actor(attributes, null);
 
-//   test('Player can shoot bullets', () => {
-//     const player = C.make_player({ x: 5, y: 5 });
-//     let bulletCreated = false;
-    
-//     // Override the create function to capture bullet creation
-//     player.create = (bullet) => {
-//       expect(bullet.type).toBe(A.actorType.PLAYERBULLET);
-//       expect(bullet.location).toEqual({ x: 5, y: 4 }); // Bullet appears in front of player
-//       expect(bullet.speed).toEqual({ x: 0, y: -1 }); // Bullet moves upward
-//       bulletCreated = true;
-//     };
-    
-//     player.send({ key: "shoot", params: [] });
-//     player.send({ key: "tick", params: [] });
-    
-//     expect(bulletCreated).toBe(true);
-//   });
+        maxHealthActor.send({ key: "heal", params: [] });
+        const updatedActor = maxHealthActor.send({ key: "tick", params: [] });
 
-//   test('Contact function sends messages to multiple actors', () => {
-//     const actor1 = A.make_actor({ x: 1, y: 0 }, null , 1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-//     const actor2 = A.make_actor({ x: 0, y: 1 }, null , 1 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-//     const actor3 = A.make_actor({ x: 1, y: 1 }, null , 0 , { x: 0, y: 0 } , A.actorType.PLAYER , "A");
-    
-//     let messagesReceived = 0;
-    
-//     // Override send function to track messages
-//     const originalSend1 = actor1.send;
-//     const originalSend2 = actor2.send;
-//     const originalSend3 = actor3.send;
-    
-//     actor1.send = (m) => {
-//       messagesReceived++;
-//       return originalSend1.call(actor1, m);
-//     };
-    
-//     actor2.send = (m) => {
-//       messagesReceived++;
-//       return originalSend2.call(actor2, m);
-//     };
-    
-//     actor3.send = (m) => {
-//       messagesReceived++;
-//       return originalSend3.call(actor3, m);
-//     };
-    
-//     // Test contact function
-//     actor1.contact({ key: "test", params: [] }, [actor1, actor2, actor3]);
-    
-//     expect(messagesReceived).toBe(3);
-//   });
+        expect(updatedActor?.attributes.health).toBe(10);
+    });
 
-//   test('Powerup actor creation', () => {
-//     const powerup = C.make_powerup({ x: 10, y: 20 });
-    
-//     expect(powerup.type).toBe(A.actorType.POWERUP);
-//     expect(powerup.location).toEqual({ x: 10, y: 20 });
-//     expect(powerup.speed).toEqual({ x: 0, y: 0.4 });
-//     expect(powerup.health).toBe(1);
-//   });
+    test('Multiple collisions reduce health accordingly', () => {
+        const player = C.make_player({ x: 0, y: 0 });
 
-//   test('Shield actor creation', () => {
-//     const shield = C.make_shield({ x: 15, y: 25 });
-    
-//     expect(shield.type).toBe(A.actorType.SHIELD);
-//     expect(shield.location).toEqual({ x: 15, y: 25 });
-//     expect(shield.speed).toEqual({ x: 0, y: 0.4 });
-//     expect(shield.health).toBe(1);
-//   });
+        player.send({ key: "collide", params: [A.actorType.STONE] });
+        player.send({ key: "collide", params: [A.actorType.STONE] });
+        player.send({ key: "collide", params: [A.actorType.STONE] });
 
-//   test('Freeze actor creation', () => {
-//     const freeze = C.make_freeze({ x: 5, y: 15 });
-    
-//     expect(freeze.type).toBe(A.actorType.FREEZE);
-//     expect(freeze.location).toEqual({ x: 5, y: 15 });
-//     expect(freeze.speed).toEqual({ x: 0, y: 0.4 });
-//     expect(freeze.health).toBe(1);
-//   });
+        const updatedActor = player.send({ key: "tick", params: [] });
 
-//   test('Shield activation for player', () => {
-//     const player = C.make_player({ x: 0, y: 0 });
-//     expect(player.hasShield).toBe(false);
-    
-//     player.send({ key: "setShield", params: [true] });
-//     const player1 = player.send({ key: "tick", params: [] });
-//     expect(player1?.hasShield).toBe(true);
-    
-//     const shieldedPlayer = player1?.send({ key: "tick", params: [] });
-//     expect(shieldedPlayer?.hasShield).toBe(true);
-//   });
+        expect(updatedActor?.attributes.health).toBe(7);
+    });
 
-//   test('Shield deactivation for player', () => {
-//     const  player = C.make_player({ x: 0, y: 0 });
-//     player.send({ key: "setShield", params: [true] });
-//     const player1 = player.send({ key: "tick", params: [] });
-//     expect(player1?.hasShield).toBe(true);
-    
-//     player1?.send({ key: "setShield", params: [false] });
-//     const player2 = player1?.send({ key: "tick", params: [] });
-//     expect(player2?.hasShield).toBe(false);
-    
-//     const unshieldedPlayer = player2?.send({ key: "tick", params: [] });
-//     expect(unshieldedPlayer?.hasShield).toBe(false);
-//   });
+    test('Time travel: accessing previous actor states', () => {
+        const player = C.make_player({ x: 0, y: 0 });
 
-//   test('Shield protects player from collisions', () => {
-//     const player = C.make_player({ x: 0, y: 0 });
-//     player.send({ key: "setShield", params: [true] });
-    
-//     // Try to damage the shielded player
-//     player.send({ key: "collide", params: [] });
-//     const updatedPlayer = player.send({ key: "tick", params: [] });
-    
-//     expect(updatedPlayer?.health).toBe(10); // Health should not decrease
-//   });
+        player.send({ key: "move", params: [1, 1] });
+        const firstMove = player.send({ key: "tick", params: [] });
 
-//   test('Freeze immobilizes stone actors', () => {
-//     const stone = C.make_stone({ x: 0, y: 0 });
-//     expect(stone.speed).toEqual({ x: 0, y: 0.4 });
-    
-//     stone.send({ key: "freeze", params: [] });
-//     const frozenStone = stone.send({ key: "tick", params: [] });
-    
-//     expect(frozenStone?.speed).toEqual({ x: 0, y: 0 });
-//   });
+        firstMove?.send({ key: "move", params: [2, 2] });
+        const secondMove = firstMove?.send({ key: "tick", params: [] });
 
-//   test('Freeze immobilizes shooter actors', () => {
-//     const shooter = C.make_shooter({ x: 0, y: 0 });
-//     expect(shooter.speed).toEqual({ x: 0, y: 0.3 });
-    
-//     shooter.send({ key: "freeze", params: [] });
-//     const frozenShooter = shooter.send({ key: "tick", params: [] });
-    
-//     expect(frozenShooter?.speed).toEqual({ x: 0, y: 0 });
-//   });
+        secondMove?.send({ key: "move", params: [3, 3] });
+        secondMove?.send({ key: "collide", params: [A.actorType.STONE] });
+        const thirdMove = secondMove?.send({ key: "tick", params: [] });
 
-//   test('Unfreeze restores stone speed', () => {
-//     const stone = C.make_stone({ x: 0, y: 0 });
-//     stone.send({ key: "freeze", params: [] });
-//     const frozenStone = stone.send({ key: "tick", params: [] });
-//     expect(frozenStone?.speed).toEqual({ x: 0, y: 0 });
-    
-//     frozenStone?.send({ key: "unfreeze", params: [] });
-//     const unfrozenStone = frozenStone?.send({ key: "tick", params: [] });
-    
-//     expect(unfrozenStone?.speed).toEqual({ x: 0, y: 0.4 });
-//   });
+        expect(thirdMove?.attributes.location).toEqual({ x: 6, y: 6 });
+        expect(thirdMove?.attributes.health).toBe(9);
 
-//   test('Unfreeze restores shooter speed', () => {
-//     const shooter = C.make_shooter({ x: 0, y: 0 });
-//     shooter.send({ key: "freeze", params: [] });
-//     const frozenShooter = shooter.send({ key: "tick", params: [] });
-//     expect(frozenShooter?.speed).toEqual({ x: 0, y: 0 });
-    
-//     frozenShooter?.send({ key: "unfreeze", params: [] });
-//     const unfrozenShooter = frozenShooter?.send({ key: "tick", params: [] });
-    
-//     expect(unfrozenShooter?.speed).toEqual({ x: 0, y: 0.3 });
-//   });
-//   test('Boss actor creation', () => {
-//     const boss = C.make_boss({ x: 5, y: 10 });
-//     expect(boss.type).toBe(A.actorType.BOSS);
-//     expect(boss.location).toEqual({ x: 5, y: 10 });
-//     expect(boss.speed.y).toBe(0);
-//     //expect(Math.abs(boss.speed.x)).toBe(0.2); // x = -0.2 ou 0.2
-//     expect(boss.health).toBe(20);
-//   });
+        expect(thirdMove?.oldVersion?.attributes.location).toEqual({ x: 3, y: 3 });
+        expect(thirdMove?.oldVersion?.attributes.health).toBe(10);
 
-//   test('Boss body actor creation', () => {
-//     const body = C.make_boss_body({ x: 30, y: 40 });
-  
-//     expect(body.type).toBe(A.actorType.BOSSBODY);
-//     expect(body.location).toEqual({ x: 30, y: 40 });
-//     expect(body.speed.y).toBe(0);
-//     //expect(Math.abs(body.speed.x)).toBe(0.2); // x doit être -0.2 ou 0.2
-//     expect(body.health).toBe(100);
-//   });
-  
-  
-// });
+        expect(thirdMove?.oldVersion?.oldVersion?.attributes.location).toEqual({ x: 1, y: 1 });
+        expect(thirdMove?.oldVersion?.oldVersion?.attributes.health).toBe(10);
+    });
+
+    test('Actor dies if created with isDead true', () => {
+        const actions: A.Actions<Actor.Actor> = {};
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            health: 0,
+            isDead: true,
+            a: actions
+        });
+        const deadActor = Actor.make_actor(attributes, null);
+        expect(deadActor.attributes.isDead).toBe(true);
+        expect(deadActor.attributes.health).toBe(0);
+    });
+
+    test("Correctly counts actors of the given type", () => {
+        const actors: Actor.Actor[] = [
+            C.make_player({ x: 0, y: 0 }),
+            C.make_stone({ x: 1, y: 0 }),
+            C.make_stone({ x: 2, y: 0 }),
+            C.make_bullet({ x: 2, y: 0 }, A.actorType.PLAYERBULLET),
+        ];
+
+        expect(Actor.count_type(actors, A.actorType.STONE)).toBe(2);
+        expect(Actor.count_type(actors, A.actorType.PLAYER)).toBe(1);
+        expect(Actor.count_type(actors, A.actorType.PLAYERBULLET)).toBe(1);
+        expect(Actor.count_type(actors, A.actorType.ANY)).toBe(0);
+    });
+
+    test("Returns 0 for an empty list", () => {
+        expect(Actor.count_type([], A.actorType.STONE)).toBe(0);
+    });
+
+    test('Player moves in both directions', () => {
+        const player = C.make_player({ x: 0, y: 0 });
+
+        player.send({ key: "move", params: [5, 10] });
+        const movedPlayer = player.send({ key: "tick", params: [] });
+
+        expect(movedPlayer?.attributes.location).toEqual({ x: 5, y: 10 });
+    });
+
+    test('Stone actor has default speed', () => {
+        const stone = C.make_stone({ x: 0, y: 0 });
+
+        expect(stone.attributes.speed).toEqual({ x: 0, y: 0.4 });
+    });
+
+    test('Player can shoot bullets', () => {
+        const player = C.make_player({ x: 5, y: 5 });
+        let bulletCreated = false;
+
+        player.create = (bullet) => {
+            expect(bullet.attributes.type).toBe(A.actorType.PLAYERBULLET);
+            expect(bullet.attributes.location).toEqual({ x: 5, y: 4 });
+            bulletCreated = true;
+        };
+
+        player.send({ key: "shoot", params: [C.make_bullet({ x: 5, y: 4 }, A.actorType.PLAYERBULLET)] });
+        player.send({ key: "tick", params: [] });
+
+        expect(bulletCreated).toBe(true);
+    });
+
+    test('Freeze immobilizes stone actors', () => {
+        const stone = C.make_stone({ x: 0, y: 0 });
+        expect(stone.attributes.speed).toEqual({ x: 0, y: 0.4 });
+
+        stone.send({ key: "freeze", params: [true] });
+        const frozenStone = stone.send({ key: "tick", params: [] });
+
+        expect(frozenStone?.attributes.speed).toEqual({ x: 0, y: 0 });
+    });
+
+    test('Unfreeze restores stone speed', () => {
+        const stone = C.make_stone({ x: 0, y: 0 });
+        stone.send({ key: "freeze", params: [true] });
+        const frozenStone = stone.send({ key: "tick", params: [] });
+        expect(frozenStone?.attributes.speed).toEqual({ x: 0, y: 0 });
+
+        frozenStone?.send({ key: "freeze", params: [false] });
+        const unfrozenStone = frozenStone?.send({ key: "tick", params: [] });
+
+        expect(unfrozenStone?.attributes.speed).toEqual({ x: 0, y: 0.4 });
+    });
+});
+
+describe('Attributes Tests', () => {
+    test('make_attribute creates attributes correctly', () => {
+        const actions: A.Actions<Actor.Actor> = {
+            testAction: (a) => a
+        };
+
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 10, y: 20 },
+            health: 5,
+            speed: { x: 1, y: 2 },
+            a: actions,
+            isDead: false,
+            hasShield: true,
+            score: 100
+        });
+
+        expect(attributes.type).toBe(A.actorType.PLAYER);
+        expect(attributes.location).toEqual({ x: 10, y: 20 });
+        expect(attributes.health).toBe(5);
+        expect(attributes.speed).toEqual({ x: 1, y: 2 });
+        expect(attributes.actions).toBe(actions);
+        expect(attributes.isDead).toBe(false);
+        expect(attributes.hasShield).toBe(true);
+        expect(attributes.score).toBe(100);
+        expect(attributes.icon).toBe('🚀');
+    });
+
+    test('kill sets isDead to true', () => {
+        const actions: A.Actions<Actor.Actor> = {};
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            a: actions,
+            isDead: false
+        });
+
+        const killedAttributes = attributes.kill();
+        expect(killedAttributes.isDead).toBe(true);
+    });
+
+    test('shield changes hasShield value', () => {
+        const actions: A.Actions<Actor.Actor> = {};
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            a: actions,
+            hasShield: false
+        });
+
+        const shieldedAttributes = attributes.shield(true);
+        expect(shieldedAttributes.hasShield).toBe(true);
+
+        const unshieldedAttributes = attributes.shield(false);
+        expect(unshieldedAttributes.hasShield).toBe(false);
+    });
+
+    test('incScore increments score', () => {
+        const actions: A.Actions<Actor.Actor> = {};
+        const attributes = A.make_attribute({
+            t: A.actorType.SCORE,
+            a: actions,
+            score: 42
+        });
+
+        const updatedAttributes = attributes.incScore();
+        expect(updatedAttributes.score).toBe(43);
+    });
+
+    test('changeHealth modifies health', () => {
+        const actions: A.Actions<Actor.Actor> = {};
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            a: actions,
+            health: 5
+        });
+
+        const healedAttributes = attributes.changeHealth(3);
+        expect(healedAttributes.health).toBe(8);
+
+        const damagedAttributes = attributes.changeHealth(-2);
+        expect(damagedAttributes.health).toBe(3);
+    });
+
+    test('freeze changes speed', () => {
+        const actions: A.Actions<Actor.Actor> = {};
+        const attributes = A.make_attribute({
+            t: A.actorType.STONE,
+            p: { x: 0, y: 0 },
+            a: actions,
+            speed: { x: 1, y: 2 }
+        });
+
+        const frozenAttributes = attributes.freeze(true);
+        expect(frozenAttributes.speed).toEqual({ x: 0, y: 0 });
+
+        const unfrozenAttributes = attributes.freeze(false);
+        expect(unfrozenAttributes.speed).toEqual(A.speed(A.actorType.STONE));
+    });
+
+    test('changeLocation modifies position', () => {
+        const actions: A.Actions<Actor.Actor> = {};
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 5, y: 10 },
+            a: actions
+        });
+
+        const movedAttributes = attributes.changeLocation({ x: 3, y: -2 });
+        expect(movedAttributes.location).toEqual({ x: 8, y: 8 });
+    });
+
+    test('speed returns correct speed for each type', () => {
+        expect(A.speed(A.actorType.STONE)).toEqual({ x: 0, y: 0.4 });
+        expect(A.speed(A.actorType.SHOOTER)).toEqual({ x: 0, y: 0.2 });
+        expect(A.speed(A.actorType.PLAYERBULLET)).toEqual({ x: 0, y: -0.8 });
+        expect(A.speed(A.actorType.SHOOTERBULLET)).toEqual({ x: 0, y: 0.8 });
+        expect(A.speed(A.actorType.POWERUP)).toEqual({ x: 0, y: 0.3 });
+        expect(A.speed(A.actorType.PLAYER)).toEqual({ x: 0, y: 0 });
+    });
+
+    test('health returns correct health for each type', () => {
+        expect(A.health(A.actorType.PLAYER)).toBe(10);
+        expect(A.health(A.actorType.STONE)).toBe(3);
+        expect(A.health(A.actorType.SHOOTER)).toBe(3);
+        expect(A.health(A.actorType.PLAYERBULLET)).toBe(1);
+        expect(A.health(A.actorType.SHOOTERBULLET)).toBe(1);
+        expect(A.health(A.actorType.BOSS)).toBe(20);
+        expect(A.health(A.actorType.BOSSBODY)).toBe(100);
+    });
+});
+
+describe('Actions Tests', () => {
+    test('move correctly moves an actor', () => {
+        const player = C.make_player({ x: 5, y: 5 });
+        const moved = Actions.move(player, 3, 2);
+
+        expect(moved.attributes.location).toEqual({ x: 8, y: 7 });
+    });
+
+    test('shoot creates a bullet correctly', () => {
+        const player = C.make_player({ x: 5, y: 5 });
+        let bulletCreated = false;
+        let createdBullet: Actor.Actor | null = null;
+
+        player.create = (bullet) => {
+            bulletCreated = true;
+            createdBullet = bullet;
+        };
+
+        const afterShoot = Actions.shoot(player, C.make_bullet({ x: 5, y: 4 }, A.actorType.PLAYERBULLET));
+
+        expect(bulletCreated).toBe(true);
+        expect(createdBullet).not.toBeNull();
+        expect(afterShoot).toBe(player);
+    });
+
+    test('heal correctly increases health', () => {
+        const actions: A.Actions<Actor.Actor> = {
+            heal: Actions.heal,
+            update: (a) => a
+        };
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            health: 5,
+            a: actions
+        });
+        const player = Actor.make_actor(attributes, null);
+
+        const healed = Actions.heal(player);
+
+        expect(healed.attributes.health).toBe(6);
+    });
+
+    test('heal caps health at 10', () => {
+        const actions: A.Actions<Actor.Actor> = {
+            heal: Actions.heal,
+            update: (a) => a
+        };
+        const attributes = A.make_attribute({
+            t: A.actorType.PLAYER,
+            p: { x: 0, y: 0 },
+            health: 10,
+            a: actions
+        });
+        const player = Actor.make_actor(attributes, null);
+
+        const healed = Actions.heal(player);
+
+        expect(healed.attributes.health).toBe(10);
+    });
+});

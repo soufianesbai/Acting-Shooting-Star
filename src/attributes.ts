@@ -172,13 +172,14 @@ const att = {
     });
   },
   changeHealth : (n:number) =>{
+    const newHealth = (att.health??0) + n;
     return make_attribute({
       t: att.type,
       a: att.actions,
       p: att.location,
       speed: att.speed,
-      health: (att.health??0) + n,
-      isDead: att.isDead,
+      health: newHealth,
+      isDead: (newHealth <= 0),
       hasShield: att.hasShield
     });
   },
