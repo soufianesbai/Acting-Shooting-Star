@@ -83,6 +83,7 @@ const playerCollide = (a: Ac.Actor, t: At.actorType, currentActors: Ac.Actor[]):
     }
     return a;
 };
+
 const stoneCollide = (a: Ac.Actor, t: At.actorType): Ac.Actor => {
     if (t === At.actorType.PLAYER || t === At.actorType.PLAYERBULLET)
         return hit(a, 1);

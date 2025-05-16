@@ -1,8 +1,6 @@
 import * as A from '#src/actor.js';
 import * as C from '#src/collisions.js';
-import { isQuestionToken } from 'typescript';
 import { actorType } from './attributes.js';
-import { make_player } from './caracters.js';
 
 type world = {
   player: A.Actor;
@@ -36,11 +34,11 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
       const updatedPlayer = w.player.send({ key: "tick", params: [] });
       if (updatedPlayer === undefined)
         throw new Error("Player died");
-      
+
       // Update all actors by sending them the "tick" message
       const updatedActors = w.actors.map(actor => {
         const newActor = actor.send({ key: "tick", params: [] });
-        if(newActor === undefined) throw new Error("tick messages returned undefined");
+        if (newActor === undefined) throw new Error("tick messages returned undefined");
         return newActor;
       });
 
@@ -59,7 +57,8 @@ function make_world(player: A.Actor, actors: A.Actor[], score: A.Actor): world {
       const shouldHaveShield = hadShield! || updatedPlayer.attributes.hasShield!;
       // Create a new world with the living actors and the new ones
       const worldWithUpdatedActors = make_world(
-        A.make_actor(updatedPlayer.attributes.shield(shouldHaveShield),updatedPlayer.oldVersion,updatedPlayer.update,updatedPlayer.create), allNewActors, updatedScore!);
+        A.make_actor(updatedPlayer.attributes.shield(shouldHaveShield), updatedPlayer.oldVersion,
+        updatedPlayer.update, updatedPlayer.create), allNewActors, updatedScore!);
 
       return worldWithUpdatedActors;
 

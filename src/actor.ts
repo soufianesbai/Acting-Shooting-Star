@@ -10,15 +10,15 @@ type Actor = {
     create: (Actor: Actor) => void; // Function to create a new Actor
     contact: (message: message, Actors: Actor[]) => void; // Send message to Actors 
     oldVersion: Actor | null; // Keeps track of the previous version of the Actor
-    attributes : A.Attributes<Actor>;
+    attributes: A.Attributes<Actor>;
 };
 
 // Creates a new actor with the specified position, previous version, and health
-function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, upd?:(oldActor: Actor) => Actor,createFunc? : (actor: Actor) => void): Actor {
+function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, upd?: (oldActor: Actor) => Actor, createFunc?: (actor: Actor) => void): Actor {
     const a: Actor = {
-        attributes : att,
+        attributes: att,
         // Function to update the actor
-        update: upd ? upd: (oldActor: Actor): Actor => oldActor,
+        update: upd ? upd : (oldActor: Actor): Actor => oldActor,
 
         // Function to send a message to the actor
         send: (m: message) => {
@@ -30,13 +30,16 @@ function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, upd?:(ol
             if (k === "tick") {
                 const updated = oldUpdate(a);
                 if (updated === a) {
-                    return make_actor(a.attributes, a, undefined,a.create);
+                    return make_actor(a.attributes, a, undefined, a.create);
                 } else {
                     updated.oldVersion = a;
                 }
                 return updated;
             }
-            if (action===undefined) throw new Error(`action : ${m.key} not found in actor  type : ${att.type}.`);
+
+            if (action === undefined) 
+                throw new Error(`action : ${m.key} not found in actor  type : ${att.type}.`);
+            
             // Otherwise, modify the update function based on the action received
             else if (action) {
                 a.update = (oldActor: Actor): Actor => {
@@ -46,7 +49,7 @@ function make_actor(att: A.Attributes<Actor>, oldVersion: Actor | null, upd?:(ol
             return undefined;
         },
 
-        create: createFunc ?? ((actor: Actor) => {}),
+        create: createFunc ?? ((actor: Actor) => { }),
 
         // contact function: allows an actor to contact other actors
         contact: (message: message, actors: Actor[]) => {
