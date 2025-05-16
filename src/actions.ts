@@ -73,7 +73,7 @@ const playerCollide = (a: Ac.Actor, t: At.actorType, currentActors: Ac.Actor[]):
         return hit(a, typeToDamage(t));
     }
     if (t === At.actorType.SHIELD)
-        return a.attributes.actions.setShield(a,true);
+        return setShield(a,true);
     if (t === At.actorType.FREEZE) {
         const frozen = currentActors.filter(
             (a: Ac.Actor) => (a.attributes.type === At.actorType.SHOOTER || a.attributes.type === At.actorType.STONE)
