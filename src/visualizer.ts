@@ -681,176 +681,176 @@ const setupBossMode = (updateState: (stateUpdater: (currentState: GameState) => 
         }, 50);
     };
 
-    const checkBossMode = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (currentState.isBossMode) {
-                    const hasBoss = currentState.world.actors.some(actor => actor.attributes.type === At.actorType.BOSS);
+//     const checkBossMode = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (currentState.isBossMode) {
+//                     const hasBoss = currentState.world.actors.some(actor => actor.attributes.type === At.actorType.BOSS);
 
-                    if (!hasBoss) {
-                        const newWorld = generateBoss(currentState.world, currentState.gridWidth);
+//                     if (!hasBoss) {
+//                         const newWorld = generateBoss(currentState.world, currentState.gridWidth);
 
-                        const cleanedWorld = { ...newWorld };
-                        cleanedWorld.actors = cleanedWorld.actors.filter(actor =>
-                            actor.attributes.type === At.actorType.BOSS ||
-                            actor.attributes.type === At.actorType.BOSSBODY ||
-                            actor.attributes.type === At.actorType.BOSSBOMB
-                        );
+//                         const cleanedWorld = { ...newWorld };
+//                         cleanedWorld.actors = cleanedWorld.actors.filter(actor =>
+//                             actor.attributes.type === At.actorType.BOSS ||
+//                             actor.attributes.type === At.actorType.BOSSBODY ||
+//                             actor.attributes.type === At.actorType.BOSSBOMB
+//                         );
 
-                        return { ...currentState, world: cleanedWorld };
-                    }
-                }
+//                         return { ...currentState, world: cleanedWorld };
+//                     }
+//                 }
 
-                return currentState;
-            });
+//                 return currentState;
+//             });
 
-            checkBossMode();
-        }, 1000);
-    };
+//             checkBossMode();
+//         }, 1000);
+//     };
 
-    const checkBossDefeat = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (!currentState.isBossMode) return currentState;
+//     const checkBossDefeat = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (!currentState.isBossMode) return currentState;
 
-                const boss = currentState.world.actors.find(actor => actor.attributes.type === At.actorType.BOSS);
+//                 const boss = currentState.world.actors.find(actor => actor.attributes.type === At.actorType.BOSS);
 
-                if (boss && boss.attributes.health === 0) {
-                    terminal.clear();
-                    const bigMessage = [
-                        ' **_**___ * *** **______ __ _',
-                        ' \\ \\ / / ** \\| | | | \\ \\ / / / ** \\ | \\ | |',
-                        ' \\ \\_/ / | | | | | | \\ \\ __ / / | | | | | \\ | |',
-                        ' \\ /| | | | | | | \\ \\ / \\ / / | | | | | | |\\ \\ | |',
-                        ' | | | |__| | |__| | \\ \\/ /\\ \\/ / | |__| | | | \\ \\| |',
-                        ' |_| \\____/ \\____/ \\__/ \\__/ \\______/ |_| \\___|',
-                        ' ',
-                        ' 🎉 YOU WON! 🎉 '
-                    ];
+//                 if (boss && boss.attributes.health === 0) {
+//                     terminal.clear();
+//                     const bigMessage = [
+//                         ' **_**___ * *** **______ __ _',
+//                         ' \\ \\ / / ** \\| | | | \\ \\ / / / ** \\ | \\ | |',
+//                         ' \\ \\_/ / | | | | | | \\ \\ __ / / | | | | | \\ | |',
+//                         ' \\ /| | | | | | | \\ \\ / \\ / / | | | | | | |\\ \\ | |',
+//                         ' | | | |__| | |__| | \\ \\/ /\\ \\/ / | |__| | | | \\ \\| |',
+//                         ' |_| \\____/ \\____/ \\__/ \\__/ \\______/ |_| \\___|',
+//                         ' ',
+//                         ' 🎉 YOU WON! 🎉 '
+//                     ];
 
-                    bigMessage.forEach((line, index) => {
-                        terminal.moveTo(1, index + 5).cyan.bold(line);
-                    });
+//                     bigMessage.forEach((line, index) => {
+//                         terminal.moveTo(1, index + 5).cyan.bold(line);
+//                     });
 
-                    terminal.cyan.bold('\n');
-                    process.exit();
-                }
+//                     terminal.cyan.bold('\n');
+//                     process.exit();
+//                 }
 
-                return currentState;
-            });
+//                 return currentState;
+//             });
 
-            checkBossDefeat();
-        }, 500);
-    };
+//             checkBossDefeat();
+//         }, 500);
+//     };
 
-    spawnBossBullets();
-    spawnBossBomb();
-    updateBossPosition();
-    checkBossMode();
-    checkBossDefeat();
-};
+//     spawnBossBullets();
+//     spawnBossBomb();
+//     updateBossPosition();
+//     checkBossMode();
+//     checkBossDefeat();
+// };
 
-const setupFreezeSystem = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
-    const monitorFreezeEffect = () => {
-        setTimeout(() => {
-            updateState((currentState) => {
-                if (currentState.freezeActive) {
-                    return currentState;
-                }
+// const setupFreezeSystem = (updateState: (stateUpdater: (currentState: GameState) => GameState) => void) => {
+//     const monitorFreezeEffect = () => {
+//         setTimeout(() => {
+//             updateState((currentState) => {
+//                 if (currentState.freezeActive) {
+//                     return currentState;
+//                 }
 
-                const hasFreezeContact = currentState.world.actors.some(actor =>
-                    actor.attributes.type === At.actorType.FREEZE &&
-                    actor.attributes.location &&
-                    currentState.world.player.attributes.location &&
-                    Math.abs(actor.attributes.location.x - currentState.world.player.attributes.location.x) < 2 &&
-                    Math.abs(actor.attributes.location.y - currentState.world.player.attributes.location.y) < 2
-                );
+//                 const hasFreezeContact = currentState.world.actors.some(actor =>
+//                     actor.attributes.type === At.actorType.FREEZE &&
+//                     actor.attributes.location &&
+//                     currentState.world.player.attributes.location &&
+//                     Math.abs(actor.attributes.location.x - currentState.world.player.attributes.location.x) < 2 &&
+//                     Math.abs(actor.attributes.location.y - currentState.world.player.attributes.location.y) < 2
+//                 );
 
-                if (hasFreezeContact) {
-                    const newWorld = { ...currentState.world };
+//                 if (hasFreezeContact) {
+//                     const newWorld = { ...currentState.world };
 
-                    const frozen = newWorld.actors.filter(actor => actor.attributes.type === At.actorType.SHOOTER || actor.attributes.type === At.actorType.STONE );
-                    newWorld.player.contact({ key: "freeze", params: [true] }, frozen);
+//                     const frozen = newWorld.actors.filter(actor => actor.attributes.type === At.actorType.SHOOTER || actor.attributes.type === At.actorType.STONE );
+//                     newWorld.player.contact({ key: "freeze", params: [true] }, frozen);
 
-                    if (currentState.freezeTimeout) {
-                        clearTimeout(currentState.freezeTimeout);
-                    }
+//                     if (currentState.freezeTimeout) {
+//                         clearTimeout(currentState.freezeTimeout);
+//                     }
 
-                    const newFreezeTimeout = setTimeout(() => {
-                        updateState((freezeState) => {
-                            const frozen = freezeState.world.actors.filter(actor => actor.attributes.type === At.actorType.SHOOTER || actor.attributes.type === At.actorType.STONE );
-                            freezeState.world.player.contact({ key: "freeze", params: [false] }, frozen);
-                            return { ...freezeState, freezeActive: false };
-                        });
-                    }, FREEZE_DURATION);
+//                     const newFreezeTimeout = setTimeout(() => {
+//                         updateState((freezeState) => {
+//                             const frozen = freezeState.world.actors.filter(actor => actor.attributes.type === At.actorType.SHOOTER || actor.attributes.type === At.actorType.STONE );
+//                             freezeState.world.player.contact({ key: "freeze", params: [false] }, frozen);
+//                             return { ...freezeState, freezeActive: false };
+//                         });
+//                     }, FREEZE_DURATION);
 
-                    return {
-                        ...currentState,
-                        world: newWorld,
-                        freezeActive: true,
-                        freezeTimeout: newFreezeTimeout
-                    };
-                }
+//                     return {
+//                         ...currentState,
+//                         world: newWorld,
+//                         freezeActive: true,
+//                         freezeTimeout: newFreezeTimeout
+//                     };
+//                 }
 
-                return currentState;
-            });
+//                 return currentState;
+//             });
 
-            monitorFreezeEffect();
-        }, 100);
-    };
+//             monitorFreezeEffect();
+//         }, 100);
+//     };
 
-    monitorFreezeEffect();
-};
+//     monitorFreezeEffect();
+// };
 
-const startGame = () => {
-    const cleanup = initializeTerminal();
+// const startGame = () => {
+//     const cleanup = initializeTerminal();
 
-    let gameState = createInitialState();
+//     let gameState = createInitialState();
 
-    const updateState = (stateUpdater: (currentState: GameState) => GameState) => {
-        gameState = stateUpdater(gameState);
-    };
+//     const updateState = (stateUpdater: (currentState: GameState) => GameState) => {
+//         gameState = stateUpdater(gameState);
+//     };
 
-    setupStoneSpawner(updateState);
-    setupShooterSpawner(updateState);
-    setupShooterBulletSpawner(updateState);
-    setupPotionSpawner(updateState);
-    setupBossMode(updateState);
-    setupFreezeSystem(updateState);
+//     setupStoneSpawner(updateState);
+//     setupShooterSpawner(updateState);
+//     setupShooterBulletSpawner(updateState);
+//     setupPotionSpawner(updateState);
+//     setupBossMode(updateState);
+//     setupFreezeSystem(updateState);
 
-    const gameLoop = () => {
-        updateState((currentState) => {
-            if (currentState.world.player.attributes.isDead === true) {
-                cleanup();
-                terminal.red.bold('\nGAME OVER !\n');
-                terminal.green.bold(`Your score: ${currentState.world.score.attributes.score}\n\n`);
-                process.exit();
-                return currentState;
-            }
+//     const gameLoop = () => {
+//         updateState((currentState) => {
+//             if (currentState.world.player.attributes.isDead === true) {
+//                 cleanup();
+//                 terminal.red.bold('\nGAME OVER !\n');
+//                 terminal.green.bold(`Your score: ${currentState.world.score.attributes.score}\n\n`);
+//                 process.exit();
+//                 return currentState;
+//             }
 
-            const updatedState = updateGameState(currentState);
+//             const updatedState = updateGameState(currentState);
 
-            const shieldHandledState = handleShield(updatedState);
+//             const shieldHandledState = handleShield(updatedState);
 
-            renderWorld(shieldHandledState);
+//             renderWorld(shieldHandledState);
 
-            return shieldHandledState;
-        });
+//             return shieldHandledState;
+//         });
 
-        setTimeout(gameLoop, 50);
-    };
+//         setTimeout(gameLoop, 50);
+//     };
 
-    gameLoop();
+//     gameLoop();
 
-    terminal.on('key', (name: string) => {
-        updateState((currentState) => handleKeyInput(name, currentState));
-    });
+//     terminal.on('key', (name: string) => {
+//         updateState((currentState) => handleKeyInput(name, currentState));
+//     });
 
-    process.on('exit', cleanup);
-    process.on('SIGINT', () => {
-        cleanup();
-        process.exit();
-    });
-};
+//     process.on('exit', cleanup);
+//     process.on('SIGINT', () => {
+//         cleanup();
+//         process.exit();
+//     });
+// };
 
-startGame();
+// startGame();
