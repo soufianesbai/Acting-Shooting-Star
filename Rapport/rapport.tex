@@ -1,0 +1,156 @@
+\documentclass{article}
+
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage{graphicx}
+\usepackage{fancyhdr}
+\fancyhead[L]{\leftmark}
+\fancyhead[C]{}
+\fancyhead[R]{Page \thepage}
+\usepackage{lastpage}
+\usepackage[pdftex,pdfborder={0 0 0}]{hyperref}
+\usepackage{listings}
+\usepackage{xcolor}
+\usepackage{subcaption}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+\usetikzlibrary{backgrounds}
+\usepackage{float}
+\usepackage{array}
+\usepackage{amsmath}
+\usepackage{makecell}
+\usepackage{titlesec}
+\usepackage{tocloft}
+\usepackage{eso-pic}
+\usepackage[a4paper, width=14cm, height = 22cm]{geometry}
+
+
+\lstdefinelanguage{TypeScript}{
+  keywords={actorType, Message,World, A,Attributes,Position,Speed, Actions,interface, position, Actor, null, number, string, boolean, void, any},
+  keywordstyle=\color{blue}\bfseries,
+  identifierstyle=\color{black},
+  comment=[l]{//},
+  commentstyle=\color{gray}\ttfamily,
+  stringstyle=\color{orange},
+  morecomment=[s]{/*}{*/},
+  sensitive=true
+}
+
+\lstset{
+  language=TypeScript,
+  basicstyle=\ttfamily\small,
+  breaklines=true,
+  columns=flexible,
+  frame=single,
+  captionpos=b,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  showstringspaces=false,
+  tabsize=2,
+  literate=
+        {X}{{\textcolor{green!50!black}{X}}}1
+}
+
+\pagestyle{fancy}
+\renewcommand{\contentsname}{Table des matières}
+
+\begin{document}
+
+% Première page - image en arrière-plan
+\begin{titlepage}
+\AddToShipoutPictureBG*{
+  \begin{tikzpicture}[remember picture, overlay]
+    \node[opacity=1, inner sep=0pt] at (current page.center) {
+      % \includegraphics[width=\paperwidth,height=\paperheight]{img/logo.png} % L'image sur toute la page
+    };
+  \end{tikzpicture}
+}
+
+\begin{center}
+    \vspace*{2cm} % Ajuster l'espacement vertical si nécessaire
+    % Tu peux ajouter du texte ici si nécessaire, mais l'image est déjà en arrière-plan
+\end{center}
+\end{titlepage}
+
+\newpage % Saut de page pour commencer la deuxième page
+
+% Deuxième page - contenu
+\begin{titlepage}
+\begin{center}
+
+% % Logos en haut
+% \vspace*{0.5cm}
+% \begin{minipage}{0.45\textwidth}
+%     \centering
+%     \includegraphics[width=0.4\linewidth]{img/inp_logo.jpeg}
+% \end{minipage}%
+% \hfill
+% \begin{minipage}{0.45\textwidth}
+%     \centering
+%     \includegraphics[width=0.4\linewidth]{img/logo_enseirb.jpeg}
+% \end{minipage}
+
+\vspace{1.5cm}
+
+% Titre
+\rule{\textwidth}{1pt}
+\vspace{0.6cm}
+
+{\Huge \textbf{ROCKET VS ALIEN}}\\[0.4cm]
+{\Large Rapport de projet S6}
+
+\vspace{0.6cm}
+\rule{\textwidth}{1pt}
+
+\vspace{2cm}
+
+% Auteurs et encadrant ensemble
+{\large \textbf{Auteurs}}\\[0.3cm]
+{\normalsize
+Anas \textsc{Quatra} \\
+Mohamed Aziz \textsc{Migaou} \\
+Mohamed Amine \textsc{Benkadur} \\
+Soufiane \textsc{Sbai}}\\[1cm]
+
+{\large \textbf{Encadrant}}\\[0.3cm]
+{\normalsize Emile \textsc{Naquin}}
+
+\vfill
+
+% Informations complémentaires en bas
+{\large Département Informatique\\
+ENSEIRB-MATMECA -- Bordeaux INP\\[0.3cm]
+Année universitaire 2024--2025}
+
+\end{center}
+\end{titlepage}
+
+\tableofcontents
+
+\newpage
+
+\section{Introduction}
+
+Le projet \textit{ROCKET VS ALIEN} est un jeu de type \textit{shoot’em up} développé dans le cadre d’un module de programmation fonctionnelle en \verb|TypeScript|. Le joueur y incarne une fusée (\verb|Rocket|) qu’il peut déplacer librement à l’aide du clavier, avec pour objectif de survivre le plus longtemps possible dans un environnement de plus en plus hostile. Il devra ainsi éviter des rochers (\verb|Rocks|), affronter des extra-terrestres (\verb|Aliens|) capables de tirer des projectiles, et collecter divers objets bonus tels que des potions ou des \verb|Power-ups| améliorant temporairement ses capacités. Le gameplay repose donc sur une alternance entre esquive, attaque et collecte stratégique d’améliorations, demandant du joueur à la fois précision, réactivité et anticipation.
+
+\vspace{2mm}
+Ce jeu constitue également un terrain pour implémenter une bibliothèque d’acteurs basée sur les principes de la programmation fonctionnelle. L’objectif de ce travail est de modéliser chaque entité du jeu – joueur, ennemis, obstacles ou objets – comme un acteur autonome, capable de réagir à des événements de manière déterministe, modulaire et sans effets de bord.
+
+\vspace{2mm}
+Les acteurs évoluent de façon coordonnée dans le temps, selon un rythme global découpé en cycles (\textit{ticks}), assurant une progression fluide et synchrone du jeu. Cette organisation permet une gestion claire des interactions entre les entités, tout en respectant les principes de pureté et d’immuabilité propres à la programmation fonctionnelle.
+
+\vspace{2mm}
+Ce cadre général nous a permis d’explorer concrètement les apports de la programmation fonctionnelle – notamment la clarté, la modularité et l’évolutivité – dans le contexte exigeant d’un jeu interactif et en temps réel comme \textit{ROCKET VS ALIEN}.
+
+\section{Architecture et implémentation des acteurs}
+
+Un acteur représente une entité autonome capable de recevoir, stocker et traiter des messages. Le système fonctionne de façon synchrone : tous les acteurs sont mis à jour en parallèle selon une horloge globale qui découpe le temps en intervalles discrets appelés \textit{ticks}. 
+
+Durant un tick, chaque acteur reçoit des messages, qui sont stockés dans une \textit{boîte de réception} dédiée. Ces messages ne sont pas traités immédiatement, ce qui permet d’éviter les effets de bord dus à l’ordre d’exécution. Ce n’est qu’à la fin du tick que l’acteur vide sa boîte et exécute l’ensemble des messages reçus via une fonction appelée \verb|update|.
+
+Ce découplage clair entre la réception et le traitement des messages permet de garantir un comportement cohérent, prévisible et facilement testable pour chaque acteur.
+
+
+\subsection{Éléments essentiels}
+
